@@ -2,8 +2,8 @@
 
 | N° | Étape | État | Date de validation | Fiche |
 |----|-------|------|--------------------|-------|
-| 0 | Environnement et dépôt GitHub | terminée (en attente de VALIDÉ) | 08/12/2026 | `docs/fiches/00-environnement-et-github.md` |
-| 1 | Front-end : charte graphique, pages publiques, carte | à faire | | |
+| 0 | Environnement et dépôt GitHub | validée | 08/12/2026 | `docs/fiches/00-environnement-et-github.md` |
+| 1 | Front-end : charte graphique, pages publiques, carte | terminée (en attente de VALIDÉ) | 08/12/2026 | `docs/fiches/01-front-charte-et-carte.md` |
 | 2 | Front-end : espaces des profils et formulaires | à faire | | |
 | 3 | Back-end Java : projet Spring Boot et modèle métier | à faire | | |
 | 4 | Back-end Java : services métier, API REST, sécurité | à faire | | |
@@ -21,7 +21,8 @@ Voir la section « Décisions validées » de `CLAUDE.md` (points marqués ⚠).
 ## Ce qui est fait
 - Étape 0 : outils vérifiés (Java 17, Git, Maven, VS Code + extensions), dépôt https://github.com/yessmineghars/OliveConnect (privé) relié au PC, fusion avec le modèle Enterprise Architect `OliveConnect.eap`, équipe ajoutée au README.
 
+- Étape 1 : maquette validée (logo B, carte OSM + satellite), charte CSS, composants, page d'accueil avec carte interactive (filtres, satellite, liste), page « Demander une inscription » avec validation. Site dans `frontend/` (Live Server).
+
 ## Reste à faire
-- Vérifier que les extensions XML (Red Hat) et Live Server sont installées (sinon : Ctrl+Shift+X dans VS Code).
 - Inviter les coéquipiers sur GitHub (Settings → Collaborators).
-- Étape 1 : charte graphique (palette + maquette de l'accueil à valider avant de coder), pages publiques, carte Leaflet.
+- Étape 2 : page de connexion, espaces des profils, formulaires, aide contextuelle et visite guidée, tableau écran ↔ classe frontière.

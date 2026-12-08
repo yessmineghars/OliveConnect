@@ -1,0 +1,166 @@
+/* =====================================================================
+   OliveConnect — Mise en page des pages publiques
+   (en-tête, pied de page, sections de l'accueil, carte, inscription)
+   Écrit « téléphone d'abord » : les règles de base visent les petits
+   écrans, puis @media (min-width: …) ajoute la mise en page large.
+   ===================================================================== */
+
+/* ---------- En-tête ---------- */
+.entete {
+  background: var(--blanc);
+  box-shadow: 0 1px 0 var(--bordure);
+  position: sticky;            /* reste collé en haut quand on fait défiler */
+  top: 0;
+  z-index: 800;
+}
+.entete .conteneur {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  height: 68px;
+}
+.logo {
+  display: flex;
+  align-items: center;
+  gap: .55rem;
+  font-weight: 800;
+  font-size: 1.25rem;
+  letter-spacing: -.02em;
+  color: var(--anthracite);
+  text-decoration: none;
+}
+.logo img { width: 34px; height: 34px; }
+.logo b { color: var(--olive); }
+
+.burger {                      /* bouton ☰ visible seulement sur téléphone */
+  margin-left: auto;
+  background: none;
+  border: 0;
+  color: var(--olive);
+  cursor: pointer;
+  padding: .4rem;
+}
+.menu-principal {              /* sur téléphone : menu caché sous l'en-tête */
+  display: none;
+  position: absolute;
+  top: 68px;
+  left: 0;
+  right: 0;
+  background: var(--blanc);
+  box-shadow: var(--ombre-forte);
+  padding: 1rem 1.25rem 1.25rem;
+  flex-direction: column;
+  gap: .9rem;
+}
+.menu-principal.ouvert { display: flex; }   /* ajouté par JavaScript au clic sur ☰ */
+.menu-principal nav { display: flex; flex-direction: column; gap: .8rem; }
+.menu-principal nav a { color: var(--anthracite); text-decoration: none; font-weight: 500; }
+.menu-principal nav a:hover,
+.menu-principal nav a[aria-current="page"] { color: var(--olive); }
+.menu-principal .actions { display: flex; flex-direction: column; gap: .5rem; }
+
+/* ---------- Bandeau de présentation (hero) ---------- */
+.hero { padding: 2.5rem 0 2rem; }
+.hero .conteneur { display: grid; gap: 2rem; align-items: center; }
+.hero h1 { font-size: clamp(1.8rem, 5vw, 2.8rem); margin-top: 1rem; }
+.hero h1 span { color: var(--olive); }
+.hero p { color: var(--gris); font-size: 1.08rem; margin: 1rem 0 1.5rem; }
+.ligne-boutons { display: flex; flex-wrap: wrap; gap: .75rem; }
+
+/* ---------- Sections ---------- */
+.bloc { padding: 3rem 0; }
+.bloc-blanc { background: var(--blanc); }
+.titre-section { text-align: center; margin-bottom: 2rem; }
+.titre-section h2 { font-size: 1.7rem; }
+.titre-section p { color: var(--gris); margin: 0; }
+.grille { display: grid; gap: 1.25rem; grid-template-columns: 1fr; }
+.pressoir .meta { display: grid; gap: .3rem; margin-top: .5rem; font-size: .9rem; color: var(--gris); }
+.pressoir .meta span { display: flex; align-items: center; gap: .4rem; }
+.actu time { font-size: .8rem; color: #8A5A00; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; }
+
+/* ---------- Carte des vergers ---------- */
+.zone-carte { display: grid; gap: 1.25rem; }
+.filtres .compteur { font-size: .9rem; color: var(--gris); margin: .25rem 0 .75rem; }
+.carte-geo {
+  min-height: 420px;
+  border-radius: var(--rayon);
+  overflow: hidden;
+  box-shadow: var(--ombre);
+  z-index: 0;
+}
+#carte-apercu { min-height: 280px; }
+.marqueur-verger {             /* épingle colorée selon la maturité */
+  width: 26px;
+  height: 26px;
+  border-radius: 50% 50% 50% 0;
+  transform: rotate(-45deg);
+  border: 3px solid #fff;
+  box-shadow: 0 3px 8px rgba(0, 0, 0, .35);
+  transition: transform var(--transition);
+}
+.marqueur-verger:hover { transform: rotate(-45deg) scale(1.2); }
+.leaflet-popup-content-wrapper { border-radius: 12px; font-family: var(--police); }
+.leaflet-popup-content h4 { margin: 0 0 .4rem; font-size: 1rem; }
+.leaflet-popup-content div { margin: .3rem 0; }
+.legende-carte {
+  background: rgba(255, 255, 255, .95);
+  border-radius: var(--rayon-petit);
+  padding: .6rem .8rem;
+  font-size: .8rem;
+  line-height: 1.7;
+  box-shadow: var(--ombre);
+}
+.legende-carte span { display: inline-block; width: 12px; height: 12px; border-radius: 50%; margin-right: .4rem; vertical-align: -1px; }
+.liste-vergers { width: 100%; border-collapse: collapse; background: var(--blanc); border-radius: var(--rayon); overflow: hidden; box-shadow: var(--ombre); font-size: .92rem; }
+.liste-vergers th, .liste-vergers td { padding: .7rem .9rem; text-align: left; border-bottom: 1px solid var(--bordure); }
+.liste-vergers th { background: var(--olive-clair); color: var(--olive-fonce); }
+.message-vide { text-align: center; color: var(--gris); padding: 1.5rem; }
+
+/* ---------- Page formulaire (inscription) ---------- */
+.page-formulaire { max-width: 760px; }
+.page-formulaire h1 { font-size: 1.8rem; }
+.page-formulaire fieldset { border: 0; padding: 0; margin: 0 0 1rem; }
+.page-formulaire legend { font-weight: 700; color: var(--olive); font-size: 1.05rem; margin-bottom: .75rem; }
+.grille-form { display: grid; grid-template-columns: 1fr; column-gap: 1rem; }
+.confirmation { text-align: center; }
+.confirmation .icone-ronde { margin: 0 auto .75rem; }
+@media (min-width: 640px) {
+  .grille-form { grid-template-columns: 1fr 1fr; }
+}
+
+/* ---------- Pied de page ---------- */
+.pied { background: var(--anthracite); color: #E8E6DF; padding: 2.5rem 0 1.5rem; font-size: .92rem; }
+.pied .grille { gap: 1.5rem; }
+.pied h3 { color: #fff; font-size: 1rem; }
+.pied a { color: #E8E6DF; }
+.pied p { margin: 0; }
+
+/* =====================================================================
+   Écrans plus larges (tablette, ordinateur)
+   ===================================================================== */
+@media (min-width: 640px) {
+  .grille-4 { grid-template-columns: repeat(2, 1fr); }
+}
+@media (min-width: 900px) {
+  .hero { padding: 4rem 0 3rem; }
+  .hero .conteneur { grid-template-columns: 1.1fr 1fr; gap: 2.5rem; }
+  .grille-4 { grid-template-columns: repeat(4, 1fr); }
+  .grille-3 { grid-template-columns: repeat(3, 1fr); }
+  .zone-carte { grid-template-columns: 270px 1fr; }
+}
+/* Le menu horizontal a besoin d'environ 1100 px : en dessous, on garde le bouton ☰ */
+@media (min-width: 1100px) {
+  .burger { display: none; }
+  .menu-principal {            /* le menu redevient une barre horizontale */
+    display: flex;
+    position: static;
+    flex-direction: row;
+    align-items: center;
+    box-shadow: none;
+    padding: 0;
+    margin-left: auto;
+    gap: 1.5rem;
+  }
+  .menu-principal nav { flex-direction: row; gap: 1.25rem; }
+  .menu-principal .actions { flex-direction: row; }
+}

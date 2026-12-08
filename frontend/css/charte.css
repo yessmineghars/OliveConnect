@@ -1,0 +1,89 @@
+/* =====================================================================
+   OliveConnect — Charte graphique « olive »
+   Toutes les couleurs, la police et les mesures communes sont définies
+   ICI, une seule fois, sous forme de variables CSS. Les autres fichiers
+   les utilisent avec var(--nom). Pour changer une couleur sur tout le
+   site, il suffit de la modifier dans ce fichier.
+   ===================================================================== */
+
+:root {
+  /* --- Couleurs principales --- */
+  --olive: #556B2F;          /* vert olive : boutons, titres, liens */
+  --olive-fonce: #3F5122;    /* vert olive foncé : survol des boutons */
+  --olive-clair: #EEF2E4;    /* fond très clair (icônes, zones douces) */
+  --feuille: #6E8B3D;        /* vert feuille : décoration uniquement
+                                (jamais sous du texte blanc : contraste trop faible) */
+  --dore: #D4A72C;           /* doré huile d'olive : accent */
+  --creme: #FAF6EA;          /* fond général des pages */
+  --blanc: #FFFFFF;          /* fond des cartes et formulaires */
+  --anthracite: #2E3135;     /* texte principal */
+  --gris: #5F6368;           /* texte secondaire */
+  --bordure: #E6E0CF;        /* traits et contours */
+  --erreur: #9B2C2C;         /* messages d'erreur */
+
+  /* --- Maturité des vergers (énumération NiveauMat) --- */
+  --mat-immature: #8DB255;
+  --mat-maturation: #D4A72C;
+  --mat-mature: #6B3E75;
+  --mat-surmature: #3B2A20;
+
+  /* --- Police et mesures --- */
+  --police: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --rayon: 14px;             /* coins arrondis des cartes */
+  --rayon-petit: 10px;       /* coins arrondis des boutons et champs */
+  --ombre: 0 4px 16px rgba(46, 49, 53, .08);
+  --ombre-forte: 0 10px 28px rgba(46, 49, 53, .14);
+  --transition: .2s ease;
+}
+
+/* --- Réglages de base valables pour toutes les pages --- */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;    /* la largeur d'un bloc inclut ses marges intérieures */
+}
+
+body {
+  margin: 0;
+  font-family: var(--police);
+  background: var(--creme);
+  color: var(--anthracite);
+  line-height: 1.55;
+}
+
+h1, h2, h3, h4 {
+  line-height: 1.2;
+  margin: 0 0 .5rem;
+}
+
+a {
+  color: var(--olive);
+}
+
+img, svg {
+  max-width: 100%;
+}
+
+/* Contour visible quand on navigue au clavier (touche Tab) : accessibilité */
+:focus-visible {
+  outline: 3px solid var(--dore);
+  outline-offset: 2px;
+}
+
+/* Texte lu par les lecteurs d'écran mais invisible à l'écran */
+.visuellement-cache {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+/* Les personnes sensibles aux mouvements peuvent désactiver les animations */
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation: none !important;
+    transition: none !important;
+  }
+}

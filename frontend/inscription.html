@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<!-- Page « Demander une inscription » (acteur : Visiteur)
+     Cas d'utilisation : « Demander une inscription » (fiche 2.4.1)
+     Classe frontière : FormulaireInscription -->
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Demander une inscription — OliveConnect</title>
+  <link rel="icon" href="img/logo.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/charte.css">
+  <link rel="stylesheet" href="css/composants.css">
+  <link rel="stylesheet" href="css/pages.css">
+</head>
+<body>
+
+  <header class="entete">
+    <div class="conteneur">
+      <a class="logo" href="index.html">
+        <img src="img/logo.svg" alt="">
+        <span>Olive<b>Connect</b></span>
+      </a>
+      <button class="burger" aria-label="Ouvrir le menu" aria-expanded="false">
+        <i data-lucide="menu"></i>
+      </button>
+      <div class="menu-principal">
+        <nav aria-label="Navigation principale">
+          <a href="index.html">Accueil</a>
+          <a href="index.html#carte">Carte des vergers</a>
+          <a href="index.html#pressoirs">Pressoirs</a>
+          <a href="index.html#actualites">Actualités</a>
+          <a href="index.html#contact">Contact</a>
+        </nav>
+        <div class="actions">
+          <a class="btn btn-contour" href="#" title="Disponible à l'étape 2">Se connecter</a>
+          <a class="btn btn-principal" href="inscription.html" aria-current="page">Demander une inscription</a>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="bloc">
+    <div class="conteneur page-formulaire">
+      <div class="titre-section apparition">
+        <h1>Demander une inscription</h1>
+        <p>Agriculteur adhérent de la coopérative ? Créez votre demande : votre compte sera activé après validation par l'administrateur.</p>
+      </div>
+
+      <form id="form-inscription" class="carte-ui apparition" style="animation-delay:.1s" aria-describedby="note-obligatoire">
+        <p id="note-obligatoire" class="aide-champ">Les champs marqués <span class="obligatoire">*</span> sont obligatoires.</p>
+
+        <fieldset>
+          <legend>Vos informations</legend>
+          <div class="grille-form">
+            <div class="champ">
+              <label for="nom">Nom <span class="obligatoire">*</span></label>
+              <input id="nom" name="nom" autocomplete="family-name" required>
+              <div class="erreur-msg"></div>
+            </div>
+            <div class="champ">
+              <label for="prenom">Prénom <span class="obligatoire">*</span></label>
+              <input id="prenom" name="prenom" autocomplete="given-name" required>
+              <div class="erreur-msg"></div>
+            </div>
+            <div class="champ">
+              <label for="cin">CIN <span class="obligatoire">*</span></label>
+              <input id="cin" name="cin" inputmode="numeric" maxlength="8" placeholder="8 chiffres" required>
+              <div class="erreur-msg"></div>
+            </div>
+            <div class="champ">
+              <label for="telephone">Téléphone <span class="obligatoire">*</span></label>
+              <input id="telephone" name="telephone" type="tel" inputmode="numeric" maxlength="8" placeholder="Ex. : 98123456" autocomplete="tel" required>
+              <div class="erreur-msg"></div>
+            </div>
+            <div class="champ">
+              <label for="email">E-mail <span class="obligatoire">*</span></label>
+              <input id="email" name="email" type="email" autocomplete="email" required>
+              <div class="erreur-msg"></div>
+            </div>
+            <div class="champ">
+              <label for="adresse">Adresse <span class="obligatoire">*</span></label>
+              <input id="adresse" name="adresse" autocomplete="street-address" required>
+              <div class="erreur-msg"></div>
+            </div>
+          </div>
+        </fieldset>
+
+        <fieldset>
+          <legend>Vos vergers</legend>
+          <div class="grille-form">
+            <div class="champ">
+              <label for="nbVergers">Nombre de vergers <span class="obligatoire">*</span></label>
+              <input id="nbVergers" name="nbVergers" type="number" min="1" max="999" inputmode="numeric" required>
+              <div class="erreur-msg"></div>
+            </div>
+            <div class="champ">
+              <label for="localisationVergers">Localisation <span class="obligatoire">*</span></label>
+              <input id="localisationVergers" name="localisationVergers" placeholder="Ex. : Agareb, route de Gabès" required>
+              <div class="erreur-msg"></div>
+            </div>
+          </div>
+          <p class="aide-champ">Vous enregistrerez le détail de chaque verger (surface, variété, position) dans votre espace, une fois le compte activé.</p>
+        </fieldset>
+
+        <fieldset>
+          <legend>Votre mot de passe</legend>
+          <div class="grille-form">
+            <div class="champ">
+              <label for="motDePasse">Mot de passe <span class="obligatoire">*</span></label>
+              <input id="motDePasse" name="motDePasse" type="password" autocomplete="new-password" aria-describedby="regle-mdp" required>
+              <div class="aide-champ" id="regle-mdp">8 caractères minimum, avec au moins une lettre et un chiffre.</div>
+              <div class="erreur-msg"></div>
+            </div>
+            <div class="champ">
+              <label for="confirmation">Confirmer le mot de passe <span class="obligatoire">*</span></label>
+              <input id="confirmation" name="confirmation" type="password" autocomplete="new-password" required>
+              <div class="erreur-msg"></div>
+            </div>
+          </div>
+          <label class="case-a-cocher" style="margin-bottom:1rem"><input type="checkbox" id="voir-mdp"> Afficher le mot de passe</label>
+        </fieldset>
+
+        <div class="case-a-cocher">
+          <input type="checkbox" id="conditions" name="conditions" required>
+          <div>
+            <label for="conditions">J'accepte les conditions d'utilisation de la plateforme OliveConnect. <span class="obligatoire">*</span></label>
+            <div class="erreur-msg"></div>
+          </div>
+        </div>
+
+        <div class="ligne-boutons" style="margin-top:1.25rem">
+          <button type="submit" class="btn btn-principal">Envoyer ma demande</button>
+          <a class="btn btn-contour" href="index.html">Annuler</a>
+        </div>
+      </form>
+
+      <!-- Affiché après un envoi réussi (étape 7 de la fiche 2.4.1) -->
+      <div id="confirmation-envoi" class="carte-ui apparition confirmation" hidden>
+        <div class="icone-ronde"><i data-lucide="mail"></i></div>
+        <h2>Demande envoyée</h2>
+        <p>Votre demande d'inscription est enregistrée avec le statut <span class="badge badge-ambre">En attente</span>.
+           Un accusé de réception vous sera envoyé et votre compte sera activé après validation par l'administrateur.</p>
+        <a class="btn btn-principal" href="index.html" style="margin-top:1rem">Retour à l'accueil</a>
+      </div>
+    </div>
+  </main>
+
+  <footer class="pied">
+    <div class="conteneur">
+      <p>OliveConnect — Coopérative oléicole de Sfax · Route de Tunis km 5, Sfax · 74 000 000</p>
+    </div>
+  </footer>
+
+  <template id="aide-page">
+    <h2>Aide — Demander une inscription</h2>
+    <p>Ce formulaire permet à un <strong>agriculteur</strong> de demander la création de son compte.</p>
+    <ul>
+      <li>Remplissez tous les champs marqués d'une étoile <span class="obligatoire">*</span>.</li>
+      <li><strong>CIN :</strong> 8 chiffres. <strong>Téléphone :</strong> 8 chiffres.</li>
+      <li><strong>Mot de passe :</strong> au moins 8 caractères, avec une lettre et un chiffre.</li>
+      <li>Si un champ est incorrect, un message rouge s'affiche dessous : votre saisie est conservée.</li>
+      <li>Après l'envoi, l'administrateur valide votre demande ; vous pourrez alors vous connecter.</li>
+    </ul>
+  </template>
+
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <script src="js/commun.js"></script>
+  <script src="js/validation.js"></script>
+  <script src="js/inscription.js"></script>
+</body>
+</html>

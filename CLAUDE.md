@@ -55,3 +55,9 @@ E. Message final : « Étape NN terminée. Teste, lis la fiche, pose-moi tes que
 0 Environnement et GitHub · 1 Front : charte et carte · 2 Front : espaces et formulaires · 3 Back : modèle métier · 4 Back : services, API, sécurité · 5 Intégration front/back · 6 XML et XSD · 7 Sérialisation et validation · 8 BaseX · 9 Interopérabilité et indicateurs · 10 Tests · 11 Publication et soutenance.
 Le détail et l'état de chaque étape sont dans `PROGRESSION.md`.
 Design : montrer la palette + une maquette de l'accueil et attendre sa validation avant de coder le design (étape 1).
+
+## Design validé (08/12/2026) — maquette : `docs/maquettes/maquette-accueil.html`
+- Palette : vert olive #556B2F (principal), vert feuille #6E8B3D (décoration seulement : contraste insuffisant sous du texte blanc), doré #D4A72C (accent), crème #FAF6EA (fond), anthracite #2E3135 (texte). Contrastes WCAG ≥ 4,5:1 vérifiés.
+- Maturité (marqueurs) : immature #8DB255, en maturation #D4A72C, mature #6B3E75, surmature #3B2A20.
+- Police Inter ; icônes Lucide ; **logo B « icône d'application »** (carré arrondi dégradé olive, olive au trait, feuille, goutte dorée) ; nom écrit Olive**Connect** (« Connect » en vert).
+- Carte : Leaflet 1.9.4 + tuiles OpenStreetMap ; **bouton vue satellite accepté** (tuiles Esri World Imagery, attribution obligatoire). Les tuiles OSM exigent une page servie en http (Live Server), pas en file://.

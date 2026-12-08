@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<!-- Page d'accueil publique (acteur : Visiteur)
+     Cas d'utilisation : « Consulter les informations publiques » (fiche 2.4.2)
+     Classe frontière : PageAccueilPublique -->
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>OliveConnect — Coopérative oléicole de Sfax</title>
+  <meta name="description" content="Plateforme de gestion de la collecte des olives de la coopérative oléicole de Sfax.">
+  <link rel="icon" href="img/logo.svg" type="image/svg+xml">
+
+  <!-- Police Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <!-- Leaflet 1.9.4 (carte) -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+
+  <!-- Nos feuilles de style : l'ordre compte (charte → composants → pages) -->
+  <link rel="stylesheet" href="css/charte.css">
+  <link rel="stylesheet" href="css/composants.css">
+  <link rel="stylesheet" href="css/pages.css">
+</head>
+<body>
+
+  <!-- ===================== EN-TÊTE ===================== -->
+  <header class="entete">
+    <div class="conteneur">
+      <a class="logo" href="index.html">
+        <img src="img/logo.svg" alt="">
+        <span>Olive<b>Connect</b></span>
+      </a>
+      <button class="burger" aria-label="Ouvrir le menu" aria-expanded="false">
+        <i data-lucide="menu"></i>
+      </button>
+      <div class="menu-principal">
+        <nav aria-label="Navigation principale">
+          <a href="index.html" aria-current="page">Accueil</a>
+          <a href="#carte">Carte des vergers</a>
+          <a href="#pressoirs">Pressoirs</a>
+          <a href="#actualites">Actualités</a>
+          <a href="#contact">Contact</a>
+        </nav>
+        <div class="actions">
+          <a class="btn btn-contour" href="#" title="Disponible à l'étape 2">Se connecter</a>
+          <a class="btn btn-principal" href="inscription.html">Demander une inscription</a>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <!-- ===================== PRÉSENTATION ===================== -->
+    <section class="hero">
+      <div class="conteneur">
+        <div class="apparition">
+          <span class="badge badge-vert">Coopérative oléicole · Région de Sfax</span>
+          <h1>La collecte des olives, coordonnée <span>du verger au pressoir</span>.</h1>
+          <p>Les agriculteurs déclarent leurs récoltes et signalent la maturité de leurs vergers ;
+             la coopérative planifie les tournées, mobilise les équipes et suit chaque collecte jusqu'au pressoir.</p>
+          <div class="ligne-boutons">
+            <a class="btn btn-principal" href="#carte"><i data-lucide="map"></i> Voir la carte des vergers</a>
+            <a class="btn btn-secondaire" href="inscription.html">Demander une inscription</a>
+          </div>
+        </div>
+        <div class="carte-ui apparition" style="animation-delay:.15s">
+          <div id="carte-apercu" class="carte-geo" aria-label="Aperçu de la carte des vergers"></div>
+          <p style="margin-top:.75rem"><strong><span id="nb-vergers">—</span> vergers</strong> suivis cette campagne — aperçu de la carte publique.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================== FONCTIONNALITÉS ===================== -->
+    <section class="bloc bloc-blanc">
+      <div class="conteneur">
+        <div class="titre-section">
+          <h2>Ce que permet OliveConnect</h2>
+          <p>Une plateforme commune pour toutes les équipes de la coopérative.</p>
+        </div>
+        <div class="grille grille-4">
+          <article class="carte-ui survolable">
+            <div class="icone-ronde"><i data-lucide="sprout"></i></div>
+            <h3>Collectes et vergers</h3>
+            <p>Récoltes planifiées ou urgentes, tournées organisées selon la maturité.</p>
+          </article>
+          <article class="carte-ui survolable">
+            <div class="icone-ronde"><i data-lucide="triangle-alert"></i></div>
+            <h3>Alertes terrain</h3>
+            <p>Signalement géolocalisé de la maturité, de la pluie ou des ravageurs.</p>
+          </article>
+          <article class="carte-ui survolable">
+            <div class="icone-ronde"><i data-lucide="tractor"></i></div>
+            <h3>Ressources</h3>
+            <p>Calendrier des ouvriers, tracteurs et bennes ; filets et vibreurs.</p>
+          </article>
+          <article class="carte-ui survolable">
+            <div class="icone-ronde"><i data-lucide="map-pin"></i></div>
+            <h3>Carte interactive</h3>
+            <p>Maturité, variétés d'olives et statuts de récolte en un coup d'œil.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================== CARTE DES VERGERS ===================== -->
+    <section class="bloc" id="carte">
+      <div class="conteneur">
+        <div class="titre-section">
+          <h2>Carte des vergers</h2>
+          <p>Filtrez par zone, variété ou niveau de maturité, puis cliquez sur un verger.</p>
+        </div>
+        <div class="zone-carte">
+          <form class="filtres carte-ui" id="form-filtres" role="search" aria-label="Filtrer les vergers">
+            <div class="champ">
+              <label for="filtre-zone">Zone</label>
+              <input id="filtre-zone" type="search" placeholder="Ex. : Agareb">
+            </div>
+            <div class="champ">
+              <label for="filtre-variete">Variété</label>
+              <select id="filtre-variete"><option value="">Toutes</option></select>
+            </div>
+            <div class="champ">
+              <label for="filtre-maturite">Maturité</label>
+              <select id="filtre-maturite"><option value="">Toutes</option></select>
+            </div>
+            <p class="compteur" id="compteur-resultats" aria-live="polite"></p>
+            <button type="button" class="btn btn-contour" id="bouton-vue">
+              <i data-lucide="list"></i> <span>Afficher en liste</span>
+            </button>
+          </form>
+          <div>
+            <div id="carte-vergers" class="carte-geo" aria-label="Carte interactive des vergers"></div>
+            <div id="liste-vergers" hidden></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================== PRESSOIRS ===================== -->
+    <section class="bloc bloc-blanc" id="pressoirs">
+      <div class="conteneur">
+        <div class="titre-section">
+          <h2>Nos pressoirs</h2>
+          <p>Les points de réception des olives de la coopérative.</p>
+        </div>
+        <div class="grille grille-3">
+          <article class="carte-ui pressoir">
+            <h3>Pressoir Nord</h3>
+            <div class="meta">
+              <span><i data-lucide="map-pin"></i> Sakiet Ezzit, Sfax</span>
+              <span><i data-lucide="clock"></i> 7h – 19h en campagne</span>
+              <span><i data-lucide="phone"></i> 74 000 001</span>
+            </div>
+          </article>
+          <article class="carte-ui pressoir">
+            <h3>Pressoir Centre</h3>
+            <div class="meta">
+              <span><i data-lucide="map-pin"></i> El Ain, Sfax</span>
+              <span><i data-lucide="clock"></i> 7h – 19h en campagne</span>
+              <span><i data-lucide="phone"></i> 74 000 002</span>
+            </div>
+          </article>
+          <article class="carte-ui pressoir">
+            <h3>Pressoir Sud</h3>
+            <div class="meta">
+              <span><i data-lucide="map-pin"></i> Thyna, Sfax</span>
+              <span><i data-lucide="clock"></i> 7h – 18h en campagne</span>
+              <span><i data-lucide="phone"></i> 74 000 003</span>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================== ACTUALITÉS ===================== -->
+    <section class="bloc" id="actualites">
+      <div class="conteneur">
+        <div class="titre-section"><h2>Actualités</h2></div>
+        <div class="grille grille-3">
+          <article class="carte-ui actu">
+            <time datetime="2026-11-15">15 novembre 2026</time>
+            <h3>Ouverture de la campagne 2026-2027</h3>
+            <p>Les déclarations de récolte sont ouvertes pour tous les adhérents.</p>
+          </article>
+          <article class="carte-ui actu">
+            <time datetime="2026-12-02">2 décembre 2026</time>
+            <h3>Alerte pluie en fin de semaine</h3>
+            <p>Pensez à signaler les vergers arrivés à maturité pour une collecte prioritaire.</p>
+          </article>
+          <article class="carte-ui actu">
+            <time datetime="2026-12-05">5 décembre 2026</time>
+            <h3>Nouveaux vibreurs disponibles</h3>
+            <p>La logistique dispose de 6 vibreurs supplémentaires pour les tournées.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ===================== PIED DE PAGE ===================== -->
+  <footer class="pied" id="contact">
+    <div class="conteneur grille grille-3">
+      <div>
+        <h3>OliveConnect</h3>
+        <p>Plateforme de la coopérative oléicole de Sfax.</p>
+      </div>
+      <div>
+        <h3>Contact</h3>
+        <p>Route de Tunis km 5, Sfax<br>contact@oliveconnect.tn<br>74 000 000</p>
+      </div>
+      <div>
+        <h3>Liens</h3>
+        <p><a href="inscription.html">Demander une inscription</a></p>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Texte de l'aide contextuelle de CETTE page (affiché par le bouton « ? ») -->
+  <template id="aide-page">
+    <h2>Aide — Page d'accueil</h2>
+    <p>Cette page présente la coopérative et la <strong>carte publique des vergers</strong>.</p>
+    <ul>
+      <li><strong>Carte :</strong> chaque épingle est un verger ; sa couleur indique sa maturité (voir la légende). Cliquez dessus pour voir sa variété et son statut de récolte.</li>
+      <li><strong>Filtres :</strong> tapez le nom d'une zone ou choisissez une variété ou un niveau de maturité.</li>
+      <li><strong>Vue satellite :</strong> utilisez le sélecteur en haut à droite de la carte.</li>
+      <li><strong>Liste :</strong> le bouton « Afficher en liste » présente les vergers dans un tableau.</li>
+      <li>Vous êtes agriculteur ? Cliquez sur <strong>« Demander une inscription »</strong>.</li>
+    </ul>
+  </template>
+
+  <!-- Scripts : bibliothèques d'abord, puis nos fichiers -->
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <script src="js/commun.js"></script>
+  <script src="js/referentiels.js"></script>
+  <script src="js/donnees-factices.js"></script>
+  <script src="js/carte.js"></script>
+</body>
+</html>

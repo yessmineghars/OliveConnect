@@ -1,0 +1,396 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OliveConnect — Maquette : palette et page d'accueil</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<!-- Leaflet 1.9.4 : bibliothèque de cartes interactives -->
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<style>
+  /* ===== Charte graphique « olive » (proposition) ===== */
+  :root {
+    --olive: #556B2F;        /* vert olive : couleur principale */
+    --olive-fonce: #3F5122;  /* survol des boutons */
+    --feuille: #6E8B3D;      /* vert feuille : décoration uniquement */
+    --dore: #D4A72C;         /* doré huile d'olive : accent */
+    --creme: #FAF6EA;        /* fond général */
+    --blanc: #FFFFFF;        /* fond des cartes */
+    --anthracite: #2E3135;   /* texte principal */
+    --gris: #5F6368;         /* texte secondaire */
+    --bordure: #E6E0CF;
+    /* maturité (marqueurs de la carte) : du vert au violet-noir, comme une vraie olive */
+    --mat-immature: #8DB255;
+    --mat-maturation: #D4A72C;
+    --mat-mature: #6B3E75;
+    --mat-surmature: #3B2A20;
+    --rayon: 14px;
+    --ombre: 0 4px 16px rgba(46, 49, 53, .08);
+    --police: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: var(--police); background: var(--creme); color: var(--anthracite); line-height: 1.55; }
+  h1, h2, h3 { line-height: 1.2; margin: 0 0 .5rem; }
+  .conteneur { max-width: 1120px; margin: 0 auto; padding: 0 1.25rem; }
+  .bandeau-maquette { background: var(--anthracite); color: #fff; text-align: center; padding: .5rem; font-size: .85rem; }
+
+  /* ===== Planche de la palette ===== */
+  .planche { padding: 2.5rem 0; border-bottom: 3px dashed var(--bordure); }
+  .planche h2 { color: var(--olive); }
+  .grille-couleurs { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 1rem; margin: 1rem 0 2rem; }
+  .pastille { background: var(--blanc); border-radius: var(--rayon); box-shadow: var(--ombre); overflow: hidden; font-size: .85rem; }
+  .pastille .echantillon { height: 80px; }
+  .pastille div:last-child { padding: .6rem .8rem; }
+  .pastille strong { display: block; }
+  .ligne { display: flex; flex-wrap: wrap; gap: .75rem; align-items: center; margin: .75rem 0 1.5rem; }
+
+  /* ===== Composants réutilisables ===== */
+  .btn { font: inherit; font-weight: 600; border: 0; border-radius: 10px; padding: .7rem 1.2rem; cursor: pointer; display: inline-flex; align-items: center; gap: .5rem; text-decoration: none; transition: transform .15s, background .15s, box-shadow .15s; }
+  .btn:hover { transform: translateY(-2px); box-shadow: var(--ombre); }
+  .btn:focus-visible { outline: 3px solid var(--dore); outline-offset: 2px; }
+  .btn-principal { background: var(--olive); color: #fff; }
+  .btn-principal:hover { background: var(--olive-fonce); }
+  .btn-secondaire { background: var(--dore); color: var(--anthracite); }
+  .btn-contour { background: transparent; color: var(--olive); box-shadow: inset 0 0 0 2px var(--olive); }
+
+  .badge { display: inline-flex; align-items: center; gap: .35rem; font-size: .78rem; font-weight: 600; padding: .25rem .65rem; border-radius: 999px; }
+  .badge::before { content: ""; width: .5rem; height: .5rem; border-radius: 50%; background: currentColor; }
+  .b-gris { background: #ECECEC; color: #4A4F55; }
+  .b-ambre { background: #FCEFD2; color: #8A5A00; }
+  .b-bleu { background: #DCEAF7; color: #1E4E79; }
+  .b-vert { background: #E6F0D6; color: #3E5A1E; }
+  .b-rouge { background: #FBE4E4; color: #9B2C2C; }
+  .b-violet { background: #EFE1F1; color: #5B2E63; }
+
+  .carte-ui { background: var(--blanc); border-radius: var(--rayon); box-shadow: var(--ombre); padding: 1.25rem; transition: transform .2s, box-shadow .2s; }
+  .carte-ui:hover { transform: translateY(-4px); box-shadow: 0 10px 28px rgba(46, 49, 53, .12); }
+
+  .toast { display: flex; gap: .75rem; align-items: flex-start; background: var(--blanc); border-left: 5px solid; border-radius: 10px; box-shadow: var(--ombre); padding: .8rem 1rem; max-width: 340px; font-size: .9rem; }
+  .toast.ok { border-color: var(--feuille); }
+  .toast.erreur { border-color: #9B2C2C; }
+
+  .champ label { display: block; font-weight: 600; font-size: .9rem; margin-bottom: .3rem; }
+  .champ input, .champ select { font: inherit; width: 100%; padding: .65rem .8rem; border: 1.5px solid var(--bordure); border-radius: 10px; background: #fff; }
+  .champ input:focus, .champ select:focus { outline: none; border-color: var(--olive); box-shadow: 0 0 0 3px rgba(85, 107, 47, .2); }
+  .champ .erreur-msg { color: #9B2C2C; font-size: .82rem; margin-top: .25rem; }
+  .champ.invalide input { border-color: #9B2C2C; }
+
+  /* ===== Page d'accueil ===== */
+  header.entete { background: var(--blanc); box-shadow: 0 1px 0 var(--bordure); position: sticky; top: 0; z-index: 10; }
+  .entete .conteneur { display: flex; align-items: center; gap: 1.5rem; height: 68px; }
+  .logo { display: flex; align-items: center; gap: .55rem; font-weight: 800; font-size: 1.25rem; letter-spacing: -.02em; color: var(--anthracite); text-decoration: none; }
+  .logo b { color: var(--olive); font-weight: 800; }
+  .choix-logos { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 1rem; margin: 1rem 0 2rem; }
+  .choix-logos .carte-ui { text-align: center; }
+  .choix-logos .apercu { display: flex; justify-content: center; align-items: center; gap: .6rem; font-weight: 800; font-size: 1.35rem; letter-spacing: -.02em; margin: .5rem 0 .75rem; }
+  .choix-logos .apercu b { color: var(--olive); }
+  .choix-logos .sombre { background: var(--anthracite); color: #fff; border-radius: 10px; padding: .6rem; }
+  .choix-logos .sombre b { color: #B5CC7A; }
+  nav.menu { display: flex; gap: 1.25rem; margin-left: auto; }
+  nav.menu a { color: var(--anthracite); text-decoration: none; font-weight: 500; font-size: .95rem; }
+  nav.menu a:hover, nav.menu a.actif { color: var(--olive); }
+  .entete .actions { display: flex; gap: .5rem; }
+  .burger { display: none; margin-left: auto; background: none; border: 0; font-size: 1.6rem; color: var(--olive); }
+
+  .hero { padding: 4rem 0 3rem; }
+  .hero .conteneur { display: grid; grid-template-columns: 1.1fr 1fr; gap: 2.5rem; align-items: center; }
+  .hero h1 { font-size: clamp(1.9rem, 4vw, 2.8rem); }
+  .hero h1 span { color: var(--olive); }
+  .hero p { color: var(--gris); font-size: 1.1rem; margin: 1rem 0 1.75rem; }
+  .apparition { animation: apparition .7s ease-out both; }
+  @keyframes apparition { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: none; } }
+
+  section.bloc { padding: 3rem 0; }
+  .titre-section { text-align: center; margin-bottom: 2rem; }
+  .titre-section p { color: var(--gris); margin: 0; }
+  .grille-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1.25rem; }
+  .grille-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.25rem; }
+  .icone { width: 46px; height: 46px; border-radius: 12px; display: grid; place-items: center; background: #EEF2E4; color: var(--olive); margin-bottom: .75rem; }
+  .carte-ui h3 { font-size: 1.05rem; }
+  .carte-ui p { color: var(--gris); font-size: .92rem; margin: 0; }
+
+  .zone-carte { display: grid; grid-template-columns: 260px 1fr; gap: 1.25rem; }
+  .filtres { display: flex; flex-direction: column; gap: 1rem; }
+  /* vraie carte Leaflet */
+  .carte-geo { min-height: 420px; border-radius: var(--rayon); overflow: hidden; box-shadow: var(--ombre); z-index: 0; }
+  #carte-apercu { min-height: 280px; }
+  .marqueur { width: 26px; height: 26px; border-radius: 50% 50% 50% 0; transform: rotate(-45deg); border: 3px solid #fff; box-shadow: 0 3px 8px rgba(0,0,0,.35); transition: transform .2s; }
+  .marqueur:hover { transform: rotate(-45deg) scale(1.2); }
+  .leaflet-popup-content-wrapper { border-radius: 12px; font-family: var(--police); }
+  .leaflet-popup-content h4 { margin: 0 0 .4rem; font-size: 1rem; }
+  .leaflet-popup-content div { margin: .25rem 0; }
+  .legende { background: rgba(255,255,255,.95); border-radius: 10px; padding: .6rem .8rem; font-size: .8rem; box-shadow: var(--ombre); line-height: 1.7; }
+  .legende span { display: inline-block; width: 12px; height: 12px; border-radius: 50%; margin-right: .4rem; vertical-align: -1px; }
+
+  .pressoir .meta { font-size: .88rem; color: var(--gris); display: grid; gap: .2rem; margin-top: .5rem; }
+  .actu time { font-size: .8rem; color: var(--dore); font-weight: 700; text-transform: uppercase; letter-spacing: .04em; }
+
+  footer.pied { background: var(--anthracite); color: #E8E6DF; padding: 2.5rem 0 1.5rem; margin-top: 2rem; font-size: .92rem; }
+  footer .grille-3 { gap: 2rem; }
+  footer h3 { color: #fff; font-size: 1rem; }
+  footer a { color: #E8E6DF; }
+
+  .aide-flottante { position: fixed; right: 20px; bottom: 20px; width: 54px; height: 54px; border-radius: 50%; border: 0; background: var(--dore); color: var(--anthracite); font-size: 1.5rem; font-weight: 700; box-shadow: 0 6px 18px rgba(0,0,0,.2); cursor: pointer; }
+  .visite { position: fixed; left: 20px; bottom: 20px; }
+
+  /* ===== Téléphone d'abord : adaptation aux petits écrans ===== */
+  @media (max-width: 860px) {
+    nav.menu, .entete .actions { display: none; }
+    .burger { display: block; }
+    .hero .conteneur, .zone-carte { grid-template-columns: 1fr; }
+    .grille-4 { grid-template-columns: repeat(2, 1fr); }
+    .grille-3 { grid-template-columns: 1fr; }
+    .visite { display: none; }
+  }
+  @media (max-width: 520px) { .grille-4 { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+
+<div class="bandeau-maquette">MAQUETTE — à valider avant le codage (données fictives)</div>
+
+<!-- ============ PARTIE 1 : LA PALETTE ============ -->
+<section class="planche">
+  <div class="conteneur">
+    <h2>1. Palette « olive »</h2>
+    <div class="grille-couleurs">
+      <div class="pastille"><div class="echantillon" style="background:#556B2F"></div><div><strong>Vert olive</strong>#556B2F · boutons, titres, liens</div></div>
+      <div class="pastille"><div class="echantillon" style="background:#6E8B3D"></div><div><strong>Vert feuille</strong>#6E8B3D · icônes, bordures (jamais sous du texte blanc)</div></div>
+      <div class="pastille"><div class="echantillon" style="background:#D4A72C"></div><div><strong>Doré huile d'olive</strong>#D4A72C · accent, bouton secondaire</div></div>
+      <div class="pastille"><div class="echantillon" style="background:#FAF6EA;border-bottom:1px solid #E6E0CF"></div><div><strong>Crème</strong>#FAF6EA · fond des pages</div></div>
+      <div class="pastille"><div class="echantillon" style="background:#2E3135"></div><div><strong>Gris anthracite</strong>#2E3135 · texte, pied de page</div></div>
+    </div>
+
+    <h3>Logo : 3 propositions (choisis A, B ou C)</h3>
+    <div class="choix-logos">
+      <div class="carte-ui">
+        <strong>A — « Repère olive »</strong>
+        <div class="apercu">
+          <svg width="38" height="38" viewBox="0 0 40 40" aria-hidden="true"><defs><linearGradient id="gA" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#7C9A45"/><stop offset="1" stop-color="#3F5122"/></linearGradient></defs><path d="M20 2C12.3 2 6 8.1 6 15.7 6 26 20 38 20 38S34 26 34 15.7C34 8.1 27.7 2 20 2Z" fill="url(#gA)"/><ellipse cx="18" cy="17" rx="5.2" ry="7" transform="rotate(-30 18 17)" fill="#FAF6EA"/><path d="M21.5 10.5C24 6.5 28.5 6 30.5 6.8 29.3 10.6 25.5 12.3 21.5 10.5Z" fill="#D4A72C"/></svg>
+          <span>Olive<b>Connect</b></span>
+        </div>
+        <div class="apercu sombre"><svg width="30" height="30" viewBox="0 0 40 40" aria-hidden="true"><path d="M20 2C12.3 2 6 8.1 6 15.7 6 26 20 38 20 38S34 26 34 15.7C34 8.1 27.7 2 20 2Z" fill="#7C9A45"/><ellipse cx="18" cy="17" rx="5.2" ry="7" transform="rotate(-30 18 17)" fill="#FAF6EA"/><path d="M21.5 10.5C24 6.5 28.5 6 30.5 6.8 29.3 10.6 25.5 12.3 21.5 10.5Z" fill="#D4A72C"/></svg><span>Olive<b>Connect</b></span></div>
+        <p>Un repère de carte qui contient une olive : géolocalisation + olive.</p>
+      </div>
+      <div class="carte-ui">
+        <strong>B — « Icône d'application »</strong>
+        <div class="apercu">
+          <svg width="38" height="38" viewBox="0 0 40 40" aria-hidden="true"><defs><linearGradient id="gB" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#7C9A45"/><stop offset="1" stop-color="#3F5122"/></linearGradient></defs><rect x="2" y="2" width="36" height="36" rx="11" fill="url(#gB)"/><ellipse cx="18" cy="22" rx="6.5" ry="8.5" transform="rotate(-30 18 22)" fill="none" stroke="#fff" stroke-width="2.6"/><path d="M21 13.5C23 8.5 28 7.5 30.5 8.5 29.5 13 25 15 21 13.5Z" fill="#fff"/><path d="M29 24c0 0-3 3.6-3 5.5a3 3 0 0 0 6 0C32 27.6 29 24 29 24Z" fill="#D4A72C"/></svg>
+          <span>Olive<b>Connect</b></span>
+        </div>
+        <div class="apercu sombre"><svg width="30" height="30" viewBox="0 0 40 40" aria-hidden="true"><rect x="2" y="2" width="36" height="36" rx="11" fill="#7C9A45"/><ellipse cx="18" cy="22" rx="6.5" ry="8.5" transform="rotate(-30 18 22)" fill="none" stroke="#fff" stroke-width="2.6"/><path d="M21 13.5C23 8.5 28 7.5 30.5 8.5 29.5 13 25 15 21 13.5Z" fill="#fff"/><path d="M29 24c0 0-3 3.6-3 5.5a3 3 0 0 0 6 0C32 27.6 29 24 29 24Z" fill="#D4A72C"/></svg><span>Olive<b>Connect</b></span></div>
+        <p>Style « application mobile » : olive au trait, feuille et goutte d'huile dorée.</p>
+      </div>
+      <div class="carte-ui">
+        <strong>C — « Anneau connecté »</strong>
+        <div class="apercu">
+          <svg width="38" height="38" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="14" fill="none" stroke="#556B2F" stroke-width="5" stroke-dasharray="70 18" stroke-linecap="round" transform="rotate(-60 20 20)"/><circle cx="18.3" cy="6.1" r="3.6" fill="#D4A72C"/><ellipse cx="20" cy="21" rx="4.6" ry="6.2" transform="rotate(-30 20 21)" fill="#6E8B3D"/></svg>
+          <span>Olive<b>Connect</b></span>
+        </div>
+        <div class="apercu sombre"><svg width="30" height="30" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="14" fill="none" stroke="#B5CC7A" stroke-width="5" stroke-dasharray="70 18" stroke-linecap="round" transform="rotate(-60 20 20)"/><circle cx="18.3" cy="6.1" r="3.6" fill="#D4A72C"/><ellipse cx="20" cy="21" rx="4.6" ry="6.2" transform="rotate(-30 20 21)" fill="#B5CC7A"/></svg><span>Olive<b>Connect</b></span></div>
+        <p>Minimaliste : un anneau ouvert (le « O ») relié par un point doré, une olive au centre.</p>
+      </div>
+    </div>
+
+    <h3>Maturité des vergers (marqueurs de la carte)</h3>
+    <div class="ligne">
+      <span class="badge" style="background:#EEF5E1;color:#4B6B1F"><i style="display:none"></i>Immature</span>
+      <span class="badge b-ambre">En maturation</span>
+      <span class="badge b-violet">Mature</span>
+      <span class="badge" style="background:#EDE6E1;color:#3B2A20">Surmature</span>
+    </div>
+
+    <h3>Statuts de récolte (badges)</h3>
+    <div class="ligne">
+      <span class="badge b-ambre">En attente</span>
+      <span class="badge b-bleu">Validée</span>
+      <span class="badge b-rouge">Refusée</span>
+      <span class="badge b-violet">Planifiée</span>
+      <span class="badge b-vert">En cours</span>
+      <span class="badge" style="background:#E3E8D6;color:#3F5122">Récoltée</span>
+      <span class="badge b-gris">Annulée</span>
+    </div>
+
+    <h3>Boutons, champ de formulaire et messages (toasts)</h3>
+    <div class="ligne">
+      <a class="btn btn-principal" href="#">Bouton principal</a>
+      <a class="btn btn-secondaire" href="#">Bouton secondaire</a>
+      <a class="btn btn-contour" href="#">Bouton contour</a>
+    </div>
+    <div class="ligne" style="align-items:flex-start">
+      <div class="champ invalide" style="width:260px">
+        <label for="q">Quantité estimée (kg)</label>
+        <input id="q" value="0">
+        <div class="erreur-msg">La quantité doit être supérieure à 0.</div>
+      </div>
+      <div class="toast ok"><strong>✓</strong><div><strong>Récolte déclarée</strong><br>Le responsable de collecte a été notifié.</div></div>
+      <div class="toast erreur"><strong>!</strong><div><strong>Envoi impossible</strong><br>La date souhaitée est déjà passée.</div></div>
+    </div>
+    <p style="color:var(--gris);font-size:.9rem">Police : <strong>Inter</strong> (très lisible sur téléphone). Icônes : jeu <strong>Lucide</strong> (traits fins, libre de droits). Contrastes vérifiés selon la norme d'accessibilité WCAG (minimum 4,5:1).</p>
+  </div>
+</section>
+
+<!-- ============ PARTIE 2 : LA PAGE D'ACCUEIL ============ -->
+<header class="entete">
+  <div class="conteneur">
+    <a class="logo" href="#">
+      <svg width="34" height="34" viewBox="0 0 40 40" aria-hidden="true"><defs><linearGradient id="gH" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#7C9A45"/><stop offset="1" stop-color="#3F5122"/></linearGradient></defs><rect x="2" y="2" width="36" height="36" rx="11" fill="url(#gH)"/><ellipse cx="18" cy="22" rx="6.5" ry="8.5" transform="rotate(-30 18 22)" fill="none" stroke="#fff" stroke-width="2.6"/><path d="M21 13.5C23 8.5 28 7.5 30.5 8.5 29.5 13 25 15 21 13.5Z" fill="#fff"/><path d="M29 24c0 0-3 3.6-3 5.5a3 3 0 0 0 6 0C32 27.6 29 24 29 24Z" fill="#D4A72C"/></svg>
+      <span>Olive<b>Connect</b></span>
+    </a>
+    <nav class="menu" aria-label="Navigation principale">
+      <a class="actif" href="#">Accueil</a>
+      <a href="#carte">Carte des vergers</a>
+      <a href="#pressoirs">Pressoirs</a>
+      <a href="#actualites">Actualités</a>
+      <a href="#contact">Contact</a>
+    </nav>
+    <div class="actions">
+      <a class="btn btn-contour" href="#">Se connecter</a>
+      <a class="btn btn-principal" href="#">Demander une inscription</a>
+    </div>
+    <button class="burger" aria-label="Ouvrir le menu">☰</button>
+  </div>
+</header>
+
+<section class="hero">
+  <div class="conteneur">
+    <div class="apparition">
+      <span class="badge b-vert">Coopérative oléicole · Région de Sfax</span>
+      <h1 style="margin-top:1rem">La collecte des olives, coordonnée <span>du verger au pressoir</span>.</h1>
+      <p>Les agriculteurs déclarent leurs récoltes et signalent la maturité de leurs vergers ; la coopérative planifie les tournées, mobilise les équipes et suit chaque collecte jusqu'au pressoir.</p>
+      <div class="ligne">
+        <a class="btn btn-principal" href="#carte">Voir la carte des vergers</a>
+        <a class="btn btn-secondaire" href="#">Demander une inscription</a>
+      </div>
+    </div>
+    <div class="carte-ui apparition" style="animation-delay:.15s">
+      <div id="carte-apercu" class="carte-geo"></div>
+      <p style="margin-top:.75rem"><strong><span id="nb-vergers">—</span> vergers</strong> suivis cette campagne — aperçu de la carte publique.</p>
+    </div>
+  </div>
+</section>
+
+<section class="bloc" style="background:var(--blanc)">
+  <div class="conteneur">
+    <div class="titre-section"><h2>Ce que permet OliveConnect</h2><p>Une plateforme commune pour toutes les équipes de la coopérative.</p></div>
+    <div class="grille-4">
+      <article class="carte-ui"><div class="icone">🧺</div><h3>Collectes et vergers</h3><p>Récoltes planifiées ou urgentes, tournées organisées selon la maturité.</p></article>
+      <article class="carte-ui"><div class="icone">📍</div><h3>Alertes terrain</h3><p>Signalement géolocalisé de la maturité, de la pluie ou des ravageurs.</p></article>
+      <article class="carte-ui"><div class="icone">🚜</div><h3>Ressources</h3><p>Calendrier des ouvriers, tracteurs et bennes ; filets et vibreurs.</p></article>
+      <article class="carte-ui"><div class="icone">🗺️</div><h3>Carte interactive</h3><p>Maturité, variétés d'olives et statuts de récolte en un coup d'œil.</p></article>
+    </div>
+  </div>
+</section>
+
+<section class="bloc" id="carte">
+  <div class="conteneur">
+    <div class="titre-section"><h2>Carte des vergers</h2><p>Filtrez par zone, variété ou niveau de maturité, puis cliquez sur un verger.</p></div>
+    <div class="zone-carte">
+      <div class="filtres carte-ui">
+        <div class="champ"><label for="f-zone">Zone</label><input id="f-zone" placeholder="Ex. : Sakiet Ezzit"></div>
+        <div class="champ"><label for="f-var">Variété</label><select id="f-var"><option>Toutes</option><option>Chemlali</option><option>Chetoui</option><option>Oueslati</option></select></div>
+        <div class="champ"><label for="f-mat">Maturité</label><select id="f-mat"><option>Toutes</option><option>Immature</option><option>En maturation</option><option>Mature</option><option>Surmature</option></select></div>
+        <a class="btn btn-contour" href="#">Afficher en liste</a>
+      </div>
+      <div id="carte-vergers" class="carte-geo"></div>
+    </div>
+  </div>
+</section>
+
+<section class="bloc" id="pressoirs" style="background:var(--blanc)">
+  <div class="conteneur">
+    <div class="titre-section"><h2>Nos pressoirs</h2><p>Les points de réception des olives de la coopérative.</p></div>
+    <div class="grille-3">
+      <article class="carte-ui pressoir"><h3>Pressoir Nord</h3><div class="meta"><span>📍 Sakiet Ezzit, Sfax</span><span>🕒 7h – 19h en campagne</span><span>☎ 74 000 001</span></div></article>
+      <article class="carte-ui pressoir"><h3>Pressoir Centre</h3><div class="meta"><span>📍 El Ain, Sfax</span><span>🕒 7h – 19h en campagne</span><span>☎ 74 000 002</span></div></article>
+      <article class="carte-ui pressoir"><h3>Pressoir Sud</h3><div class="meta"><span>📍 Thyna, Sfax</span><span>🕒 7h – 18h en campagne</span><span>☎ 74 000 003</span></div></article>
+    </div>
+  </div>
+</section>
+
+<section class="bloc" id="actualites">
+  <div class="conteneur">
+    <div class="titre-section"><h2>Actualités</h2></div>
+    <div class="grille-3">
+      <article class="carte-ui actu"><time>15 novembre 2026</time><h3>Ouverture de la campagne 2026-2027</h3><p>Les déclarations de récolte sont ouvertes pour tous les adhérents.</p></article>
+      <article class="carte-ui actu"><time>2 décembre 2026</time><h3>Alerte pluie en fin de semaine</h3><p>Pensez à signaler les vergers arrivés à maturité pour une collecte prioritaire.</p></article>
+      <article class="carte-ui actu"><time>5 décembre 2026</time><h3>Nouveaux vibreurs disponibles</h3><p>La logistique dispose de 6 vibreurs supplémentaires pour les tournées.</p></article>
+    </div>
+  </div>
+</section>
+
+<footer class="pied" id="contact">
+  <div class="conteneur grille-3">
+    <div><h3>OliveConnect</h3><p>Plateforme de la coopérative oléicole de Sfax.</p></div>
+    <div><h3>Contact</h3><p>Route de Tunis km 5, Sfax<br>contact@oliveconnect.tn<br>74 000 000</p></div>
+    <div><h3>Liens</h3><p><a href="#">Aide</a> · <a href="#">Demander une inscription</a> · <a href="#">Se connecter</a></p></div>
+  </div>
+</footer>
+
+<div class="toast ok visite"><strong>👋</strong><div><strong>Nouveau sur OliveConnect ?</strong><br><a href="#" style="color:var(--olive);font-weight:600">Lancer la visite guidée</a></div></div>
+<button class="aide-flottante" title="Aide sur cette page" aria-label="Aide sur cette page">?</button>
+
+<script>
+  // Données FICTIVES pour la maquette (coordonnées GPS réelles autour de Sfax)
+  const vergers = [
+    { nom: "Verger Sakiet Ezzit 1", lat: 34.805, lng: 10.765, variete: "Chemlali", maturite: "MATURE",        recolte: ["Planifiée", "b-violet"] },
+    { nom: "Verger El Ain 2",       lat: 34.770, lng: 10.705, variete: "Chemlali", maturite: "EN_MATURATION", recolte: ["En attente", "b-ambre"] },
+    { nom: "Verger Thyna 4",        lat: 34.672, lng: 10.690, variete: "Chetoui",  maturite: "IMMATURE",      recolte: ["Aucune", "b-gris"] },
+    { nom: "Verger Agareb 1",       lat: 34.742, lng: 10.528, variete: "Chemlali", maturite: "MATURE",        recolte: ["En cours", "b-vert"] },
+    { nom: "Verger Bir Ali 3",      lat: 34.735, lng: 10.100, variete: "Chemlali", maturite: "SURMATURE",     recolte: ["Validée", "b-bleu"] },
+    { nom: "Verger Menzel Chaker 2",lat: 34.960, lng: 10.370, variete: "Oueslati", maturite: "EN_MATURATION", recolte: ["Aucune", "b-gris"] },
+    { nom: "Verger Sakiet Eddaier", lat: 34.810, lng: 10.840, variete: "Chetoui",  maturite: "MATURE",        recolte: ["Récoltée", "b-vert"] },
+    { nom: "Verger Gremda 5",       lat: 34.835, lng: 10.690, variete: "Oueslati", maturite: "IMMATURE",      recolte: ["Aucune", "b-gris"] },
+    { nom: "Verger El Hencha 1",    lat: 35.000, lng: 10.640, variete: "Chemlali", maturite: "MATURE",        recolte: ["Planifiée", "b-violet"] },
+    { nom: "Verger Mahrès 2",       lat: 34.530, lng: 10.500, variete: "Chemlali", maturite: "EN_MATURATION", recolte: ["En attente", "b-ambre"] }
+  ];
+  const MATURITE = {
+    IMMATURE:      { libelle: "Immature",      couleur: "#8DB255", badge: "background:#EEF5E1;color:#4B6B1F" },
+    EN_MATURATION: { libelle: "En maturation", couleur: "#D4A72C", badge: "background:#FCEFD2;color:#8A5A00" },
+    MATURE:        { libelle: "Mature",        couleur: "#6B3E75", badge: "background:#EFE1F1;color:#5B2E63" },
+    SURMATURE:     { libelle: "Surmature",     couleur: "#3B2A20", badge: "background:#EDE6E1;color:#3B2A20" }
+  };
+  document.getElementById("nb-vergers").textContent = vergers.length;
+
+  function creerCarte(idConteneur, interactive) {
+    const carte = L.map(idConteneur, { scrollWheelZoom: false, zoomControl: interactive, dragging: interactive })
+                   .setView([34.78, 10.48], interactive ? 9 : 8);
+    L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+      maxZoom: 18,
+      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
+    }).addTo(carte);
+    return carte;
+  }
+  function icone(maturite) {
+    return L.divIcon({ className: "", html: `<div class="marqueur" style="background:${MATURITE[maturite].couleur}"></div>`,
+                       iconSize: [26, 26], iconAnchor: [13, 30], popupAnchor: [0, -28] });
+  }
+
+  // Petite carte d'aperçu (en haut)
+  const apercu = creerCarte("carte-apercu", false);
+  vergers.forEach(v => L.marker([v.lat, v.lng], { icon: icone(v.maturite) }).addTo(apercu));
+
+  // Grande carte avec fenêtres d'information et légende
+  const carte = creerCarte("carte-vergers", true);
+  vergers.forEach(v => {
+    const m = MATURITE[v.maturite];
+    L.marker([v.lat, v.lng], { icon: icone(v.maturite), title: v.nom }).addTo(carte).bindPopup(
+      `<h4>${v.nom}</h4>
+       <div>Variété : <strong>${v.variete}</strong></div>
+       <div>Maturité : <span class="badge" style="${m.badge}">${m.libelle}</span></div>
+       <div>Récolte : <span class="badge ${v.recolte[1]}">${v.recolte[0]}</span></div>`);
+  });
+  const legende = L.control({ position: "bottomright" });
+  legende.onAdd = () => {
+    const div = L.DomUtil.create("div", "legende");
+    div.innerHTML = Object.values(MATURITE)
+      .map(m => `<div><span style="background:${m.couleur}"></span>${m.libelle}</div>`).join("");
+    return div;
+  };
+  legende.addTo(carte);
+</script>
+
+</body>
+</html>
