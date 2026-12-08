@@ -70,7 +70,8 @@ flowchart LR
 | Problème | Cause | Solution |
 |---|---|---|
 | L'installation des extensions VS Code est très lente. | Connexion Internet lente. | Laisser l'installation tourner en arrière-plan, puis vérifier avec `code --list-extensions`. |
-| *(à compléter si le premier push pose problème)* | | |
+| `git push` refusé : `! [rejected] main -> main (fetch first)`. | Le dépôt GitHub n'était pas vide : il contenait déjà 2 commits (un `README.md` et le modèle Enterprise Architect `OliveConnect.eap`). Deux historiques séparés existaient, et Git refuse d'écraser celui de GitHub. | Récupérer et fusionner : `git pull --no-rebase --allow-unrelated-histories --no-edit origin main`. **Ne jamais forcer** (`git push --force`) : on aurait perdu le fichier `.eap`. |
+| `CONFLICT (add/add): Merge conflict in README.md` | Les deux historiques avaient chacun créé un `README.md` différent ; Git ne sait pas lequel garder. | Ouvrir le fichier, choisir le contenu à garder entre `<<<<<<< HEAD`, `=======` et `>>>>>>>`, **supprimer les marqueurs**, puis `git add README.md` et `git commit`. |
 
 ## 8. Questions de compréhension
 *(Les réponses seront ajoutées ici après correction.)*

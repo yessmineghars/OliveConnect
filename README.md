@@ -1,6 +1,7 @@
 # OliveConnect
 
 Plateforme web de gestion intelligente de la collecte des olives pour une coopérative oléicole de la région de Sfax.
+*Intelligent Olive Harvest Collection Management System – UML Modeling with Enterprise Architect.*
 
 Projet du module « Méthodologie de conception avancée & XML », 1re année du cycle ingénieur en informatique (ISIMS Sfax), année universitaire 2026-2027.
 
@@ -16,6 +17,7 @@ Plus les échanges XML validés par XSD avec des systèmes simulés (météo/cap
 HTML5 · CSS3 · JavaScript · Leaflet · Java 17 · Spring Boot · Maven · XML/XSD · JAXB · BaseX
 
 ## Documentation
+- `OliveConnect.eap` : modèle UML du projet (Enterprise Architect)
 - `docs/enonce.pdf` : énoncé du projet
 - `docs/rapport.pdf` : rapport de conception (UML)
 - `docs/fiches/` : fiches de compréhension, une par étape
