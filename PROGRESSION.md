@@ -2,7 +2,7 @@
 
 | N° | Étape | État | Date de validation | Fiche |
 |----|-------|------|--------------------|-------|
-| 0 | Environnement et dépôt GitHub | en cours | | `docs/fiches/00-environnement-et-github.md` |
+| 0 | Environnement et dépôt GitHub | terminée (en attente de VALIDÉ) | 08/12/2026 | `docs/fiches/00-environnement-et-github.md` |
 | 1 | Front-end : charte graphique, pages publiques, carte | à faire | | |
 | 2 | Front-end : espaces des profils et formulaires | à faire | | |
 | 3 | Back-end Java : projet Spring Boot et modèle métier | à faire | | |
@@ -18,5 +18,10 @@
 ## Écarts à reporter dans le rapport (diagrammes à mettre à jour)
 Voir la section « Décisions validées » de `CLAUDE.md` (points marqués ⚠).
 
-## Prochaine action
-Étape 0 : installer les extensions VS Code, créer le dépôt GitHub, faire le premier commit.
+## Ce qui est fait
+- Étape 0 : outils vérifiés (Java 17, Git, Maven, VS Code + extensions), dépôt https://github.com/yessmineghars/OliveConnect (privé) relié au PC, fusion avec le modèle Enterprise Architect `OliveConnect.eap`, équipe ajoutée au README.
+
+## Reste à faire
+- Vérifier que les extensions XML (Red Hat) et Live Server sont installées (sinon : Ctrl+Shift+X dans VS Code).
+- Inviter les coéquipiers sur GitHub (Settings → Collaborators).
+- Étape 1 : charte graphique (palette + maquette de l'accueil à valider avant de coder), pages publiques, carte Leaflet.

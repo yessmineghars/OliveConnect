@@ -74,12 +74,18 @@ flowchart LR
 | `CONFLICT (add/add): Merge conflict in README.md` | Les deux historiques avaient chacun créé un `README.md` différent ; Git ne sait pas lequel garder. | Ouvrir le fichier, choisir le contenu à garder entre `<<<<<<< HEAD`, `=======` et `>>>>>>>`, **supprimer les marqueurs**, puis `git add README.md` et `git commit`. |
 
 ## 8. Questions de compréhension
-*(Les réponses seront ajoutées ici après correction.)*
-1. Quelle est la différence entre un **commit** et un **push** ?
-2. À quoi sert le fichier `.gitignore` ? Cite un fichier qu'il ne faut jamais publier, et dis pourquoi.
-3. Que se passerait-il si tu faisais `git commit` **sans** avoir fait `git add` avant ?
-4. Que se passerait-il si ton coéquipier et toi modifiiez la même ligne du même fichier, puis faisiez un push chacun de votre côté ?
-5. Pourquoi est-il préférable d'avoir un dépôt **privé** pour ce projet ?
+1. **Quelle est la différence entre un commit et un push ?**
+   Un commit enregistre une « photo » du projet **sur ton PC seulement** (dans le dossier `.git`). Un push **envoie** ces commits vers GitHub, pour que l'équipe les reçoive. On peut faire plusieurs commits avant un seul push.
+2. **À quoi sert le fichier `.gitignore` ?**
+   Il liste les fichiers que Git ne doit jamais enregistrer. Exemple : un fichier `.env` contenant des mots de passe. Une fois publié sur GitHub, un secret peut être copié, même si on le supprime ensuite (il reste dans l'historique). Autre exemple : le dossier `target/`, inutile à publier car il se recrée à la compilation.
+3. **Que se passerait-il si tu faisais `git commit` sans `git add` avant ?**
+   Rien ne serait enregistré : Git répond « nothing added to commit » (rien dans le panier). Le commit ne prend que ce qui a été mis dans la zone de préparation.
+4. **Que se passerait-il si deux personnes modifiaient la même ligne puis faisaient un push ?**
+   Le premier push passe. Le second est **refusé** (`rejected … fetch first`), exactement comme à l'étape 0. La seconde personne doit faire `git pull` ; Git signale alors un **conflit** (marqueurs `<<<<<<<`, `=======`, `>>>>>>>`). Elle choisit la bonne version, supprime les marqueurs, puis fait `git add`, `git commit` et `git push`.
+5. **Pourquoi un dépôt privé ?**
+   Le travail est évalué **de manière compétitive** (énoncé, page 1). Un dépôt public permettrait à d'autres groupes de copier la conception et le code. En privé, seuls les membres invités (et les professeurs si on les invite) y ont accès.
+
+**Exercice réalisé :** section « Équipe » ajoutée au README, puis `git add README.md`, `git commit -m "Ajout de l'équipe dans le README"` et `git push` (commit `aa04aa1`).
 
 ## 9. Pour le rapport et la soutenance
 **À écrire dans le chapitre « Conception, implémentation et tests » (section Environnement de travail) :**
