@@ -13,6 +13,12 @@ Projet du module « Méthodologie de conception avancée & XML », 1re année du
 
 Plus les échanges XML validés par XSD avec des systèmes simulés (météo/capteurs, pressoir) et une base XML native (BaseX).
 
+## Équipe
+- Yessmine Ghars
+- Achwek Hosni
+- Rassil Essid
+- Mariem mkawar
+
 ## Technologies
 HTML5 · CSS3 · JavaScript · Leaflet · Java 17 · Spring Boot · Maven · XML/XSD · JAXB · BaseX
 
