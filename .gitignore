@@ -1,0 +1,28 @@
+# --- Java / Maven : fichiers générés à la compilation (on peut toujours les recréer) ---
+target/
+*.class
+*.jar
+!.mvn/wrapper/maven-wrapper.jar
+
+# --- Journaux ---
+*.log
+logs/
+
+# --- Base de données BaseX locale (données de travail, recréées au démarrage) ---
+basex-data/
+
+# --- Éditeurs et IDE ---
+.idea/
+*.iml
+.vscode/*
+!.vscode/settings.json
+!.vscode/extensions.json
+
+# --- Fichiers système ---
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# --- Secrets : ne jamais publier ---
+.env
+*.env
