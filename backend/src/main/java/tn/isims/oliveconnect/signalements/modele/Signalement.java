@@ -1,6 +1,12 @@
 package tn.isims.oliveconnect.signalements.modele;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
+import jakarta.xml.bind.annotation.XmlAttribute;
+import jakarta.xml.bind.annotation.XmlElement;
+import jakarta.xml.bind.annotation.XmlType;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.List;
 import tn.isims.oliveconnect.commun.Identifiable;
 import tn.isims.oliveconnect.commun.RegleMetierException;
 import tn.isims.oliveconnect.commun.TransitionInterditeException;
@@ -11,13 +17,19 @@ import tn.isims.oliveconnect.commun.TransitionInterditeException;
  * ⚠ Ajouts : latitude, longitude, photo, responsableId (prise en charge), decision, dateTraitement ;
  *   statut typé par l'énumération StatutSignalement.
  */
+// XML (étape 7) : type SignalementType de signalements.xsd
+@XmlType(propOrder = {"dateSignalement", "type", "description", "gravite", "statut", "latitude", "longitude",
+        "photo", "decision", "dateTraitement", "suivis"})
 public class Signalement implements Identifiable {
 
     /** Identifiant unique. */
+    @XmlAttribute
     private Long id;
     /** Verger concerné. */
+    @XmlAttribute(name = "vergerRef")
     private Long vergerId;
     /** Agriculteur qui a créé l'alerte. */
+    @XmlAttribute(name = "agriculteurRef")
     private Long agriculteurId;
     /** Date et heure. */
     private LocalDateTime dateSignalement;
@@ -36,11 +48,19 @@ public class Signalement implements Identifiable {
     /** ⚠ Photo jointe (data URL), ou null. */
     private String photo;
     /** ⚠ Responsable de collecte qui a pris l'alerte en charge. */
+    @XmlAttribute(name = "responsableRef")
     private Long responsableId;
     /** ⚠ Décision prise (RECOLTE_URGENTE, INTERVENTION, REJET…). */
     private String decision;
     /** ⚠ Date du traitement. */
     private LocalDateTime dateTraitement;
+    /**
+     * Composition UML « un Signalement contient son historique » (SuiviSignalement), utilisée pour le XML :
+     * dans l'application, l'historique est rangé dans son propre dépôt.
+     */
+    @XmlElement(name = "suivi")
+    @JsonIgnore
+    private List<SuiviSignalement> suivis = new ArrayList<>();
 
     public Signalement() {
     }
@@ -62,7 +82,7 @@ public class Signalement implements Identifiable {
         this.gravite = gravite;
         this.latitude = latitude;
         this.longitude = longitude;
-        this.photo = photo;
+        this.photo = photo == null || photo.isBlank() ? null : photo;
         this.statut = StatutSignalement.NOUVELLE;
     }
 
@@ -133,7 +153,7 @@ public class Signalement implements Identifiable {
     public void setLongitude(double longitude) { this.longitude = longitude; }
 
     public String getPhoto() { return photo; }
-    public void setPhoto(String photo) { this.photo = photo; }
+    public void setPhoto(String photo) { this.photo = photo == null || photo.isBlank() ? null : photo; }
 
     public Long getResponsableId() { return responsableId; }
     public void setResponsableId(Long responsableId) { this.responsableId = responsableId; }
@@ -143,4 +163,7 @@ public class Signalement implements Identifiable {
 
     public LocalDateTime getDateTraitement() { return dateTraitement; }
     public void setDateTraitement(LocalDateTime dateTraitement) { this.dateTraitement = dateTraitement; }
+
+    public List<SuiviSignalement> getSuivis() { return suivis; }
+    public void setSuivis(List<SuiviSignalement> suivis) { this.suivis = suivis; }
 }

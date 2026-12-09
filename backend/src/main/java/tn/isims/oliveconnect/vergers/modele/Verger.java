@@ -1,5 +1,7 @@
 package tn.isims.oliveconnect.vergers.modele;
 
+import jakarta.xml.bind.annotation.XmlAttribute;
+import jakarta.xml.bind.annotation.XmlType;
 import java.time.LocalDateTime;
 import tn.isims.oliveconnect.commun.Identifiable;
 import tn.isims.oliveconnect.commun.RegleMetierException;
@@ -8,9 +10,12 @@ import tn.isims.oliveconnect.commun.RegleMetierException;
  * Verger d'un agriculteur (association « possède » : agriculteurId).
  * ⚠ Ajouts à la conception : variete, latitude, longitude, nombreArbres, dateMiseAJour.
  */
+// XML (étape 7) : type VergerType de vergers.xsd, éléments dans le même ordre
+@XmlType(propOrder = {"nom", "localisation", "latitude", "longitude", "surface", "nombreArbres", "variete", "niveauMaturite", "statut", "dateMiseAJour"})
 public class Verger implements Identifiable {
 
     /** Identifiant unique. */
+    @XmlAttribute
     private Long id;
     /** Nom du verger (ex. « Verger Agareb 1 »). */
     private String nom;
@@ -31,6 +36,7 @@ public class Verger implements Identifiable {
     /** Statut de récolte du verger. */
     private StatutVerger statut;
     /** Propriétaire (association « possède »). */
+    @XmlAttribute(name = "agriculteurRef")
     private Long agriculteurId;
     /** ⚠ Horodatage de la dernière modification. */
     private LocalDateTime dateMiseAJour;

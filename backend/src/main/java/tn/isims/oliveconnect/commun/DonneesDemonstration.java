@@ -285,7 +285,7 @@ public class DonneesDemonstration implements ApplicationRunner {
 
         Benne b1 = (Benne) ressources.trouverParId(9L).orElseThrow();
         ReceptionOlives reception = new ReceptionOlives(2L, b1, 1L, 6L, LocalDateTime.parse("2026-12-03T17:05"),
-                5350, "Extra", "Bon", 1, true, "");
+                5350, "Extra", "Sain", 1, true, "");
         reception.setId(1L);
         receptions.enregistrer(reception);
     }

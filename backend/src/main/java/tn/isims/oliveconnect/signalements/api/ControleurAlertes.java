@@ -2,6 +2,7 @@ package tn.isims.oliveconnect.signalements.api;
 
 import java.util.List;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -14,6 +15,8 @@ import tn.isims.oliveconnect.commun.api.UtilisateurCourant;
 import tn.isims.oliveconnect.comptes.modele.Agriculteur;
 import tn.isims.oliveconnect.comptes.modele.ResponsableCollecte;
 import tn.isims.oliveconnect.comptes.modele.Utilisateur;
+import tn.isims.oliveconnect.echangesxml.api.ControleurEchangesXml;
+import tn.isims.oliveconnect.echangesxml.service.GestionnaireEchangesXml;
 import tn.isims.oliveconnect.signalements.modele.Signalement;
 import tn.isims.oliveconnect.signalements.modele.SuiviSignalement;
 import tn.isims.oliveconnect.signalements.service.DonneesDecision;
@@ -27,10 +30,13 @@ public class ControleurAlertes {
 
     private final GestionnaireSignalements signalements;
     private final UtilisateurCourant courant;
+    private final GestionnaireEchangesXml echanges;
 
-    public ControleurAlertes(GestionnaireSignalements signalements, UtilisateurCourant courant) {
+    public ControleurAlertes(GestionnaireSignalements signalements, UtilisateurCourant courant,
+                             GestionnaireEchangesXml echanges) {
         this.signalements = signalements;
         this.courant = courant;
+        this.echanges = echanges;
     }
 
     /** Créer une alerte, ou compléter celle déjà ouverte (completerSiExistante = true). */
@@ -60,6 +66,13 @@ public class ControleurAlertes {
     public List<SuiviSignalement> historique(@PathVariable Long id) {
         alerteVisible(id);
         return signalements.historique(id);
+    }
+
+    /** Étape 7 (fiche 2.4.5) : le document XML de l'alerte, validé par signalements.xsd. */
+    @GetMapping("/{id}/xml")
+    public ResponseEntity<String> documentXml(@PathVariable Long id) {
+        alerteVisible(id);
+        return ControleurEchangesXml.fichierXml("alerte-" + id + ".xml", echanges.exporterAlerte(id));
     }
 
     @PostMapping("/{id}/prise-en-charge")

@@ -1,5 +1,7 @@
 package tn.isims.oliveconnect.ressources.modele;
 
+import jakarta.xml.bind.annotation.XmlAttribute;
+import jakarta.xml.bind.annotation.XmlType;
 import java.time.LocalDateTime;
 import java.util.Set;
 import tn.isims.oliveconnect.commun.Identifiable;
@@ -12,15 +14,19 @@ import tn.isims.oliveconnect.commun.TransitionInterditeException;
  * Chaque sous-classe fournit SON diagramme d'états (polymorphisme).
  * ⚠ Ajout : dateMiseAJour.
  */
+// XML : RessourceType (abstrait) de ressources.xsd ; les sous-classes ajoutent leurs éléments après
+@XmlType(propOrder = {"nom", "statut", "dateMiseAJour"})
 public abstract class Ressource implements Identifiable {
 
     /** Identifiant unique. */
+    @XmlAttribute
     private Long id;
     /** Nom (ex. « Benne B1 », « Ali Chaabane »). */
     private String nom;
     /** Statut courant. */
     private StatutRessource statut;
     /** Responsable logistique qui gère la ressource. */
+    @XmlAttribute(name = "responsableLogistiqueRef")
     private Long responsableLogistiqueId;
     /** ⚠ Horodatage de la dernière modification. */
     private LocalDateTime dateMiseAJour;

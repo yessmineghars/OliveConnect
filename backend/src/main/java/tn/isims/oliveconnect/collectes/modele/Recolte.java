@@ -1,5 +1,7 @@
 package tn.isims.oliveconnect.collectes.modele;
 
+import jakarta.xml.bind.annotation.XmlAttribute;
+import jakarta.xml.bind.annotation.XmlType;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import tn.isims.oliveconnect.commun.Identifiable;
@@ -12,13 +14,18 @@ import tn.isims.oliveconnect.commun.TransitionInterditeException;
  * « regroupe » Tournee 0..1 (tourneeId).
  * ⚠ Ajouts : dateDeclaration, motifRefus, dateDecision, nbBennes, motifNonRecolte, dateMiseAJour.
  */
+// XML : RecolteType de recoltes.xsd
+@XmlType(propOrder = {"type", "variete", "quantiteEstimee", "quantiteRecoltee", "dateSouhaitee", "motifUrgence", "prioritaire", "avancement", "statut", "dateDeclaration", "motifRefus", "dateDecision", "nbBennes", "motifNonRecolte", "dateMiseAJour"})
 public class Recolte implements Identifiable {
 
     /** Identifiant unique. */
+    @XmlAttribute
     private Long id;
     /** Verger d'où provient la récolte. */
+    @XmlAttribute(name = "vergerRef")
     private Long vergerId;
     /** Agriculteur qui l'a déclarée. */
+    @XmlAttribute(name = "agriculteurRef")
     private Long agriculteurId;
     /** NORMALE (planifiée) ou URGENTE. */
     private TypeRecolte type;
@@ -39,6 +46,7 @@ public class Recolte implements Identifiable {
     /** Statut (cycle de vie fig. 3.11). */
     private StatutRecolte statut;
     /** Tournée qui regroupe la récolte (null si aucune). */
+    @XmlAttribute(name = "tourneeRef")
     private Long tourneeId;
     /** ⚠ Date et heure de la déclaration. */
     private LocalDateTime dateDeclaration;
@@ -75,7 +83,7 @@ public class Recolte implements Identifiable {
         this.variete = variete;
         this.quantiteEstimee = quantiteEstimee;
         this.dateSouhaitee = dateSouhaitee;
-        this.motifUrgence = type == TypeRecolte.URGENTE ? motifUrgence : "";
+        this.motifUrgence = type == TypeRecolte.URGENTE ? motifUrgence : null;   // pas de motif = null (absent du XML)
         this.dateDeclaration = dateDeclaration;
         this.statut = StatutRecolte.EN_ATTENTE;
         if (type == TypeRecolte.URGENTE) {
@@ -146,7 +154,7 @@ public class Recolte implements Identifiable {
         this.quantiteRecoltee = quantite;
         this.nbBennes = bennes;
         this.avancement = (int) Math.min(99, Math.round(100 * quantite / quantiteEstimee));
-        this.motifNonRecolte = "";
+        this.motifNonRecolte = null;
         this.dateMiseAJour = horodatage;
     }
 
@@ -221,7 +229,7 @@ public class Recolte implements Identifiable {
     public void setDateSouhaitee(LocalDate dateSouhaitee) { this.dateSouhaitee = dateSouhaitee; }
 
     public String getMotifUrgence() { return motifUrgence; }
-    public void setMotifUrgence(String motifUrgence) { this.motifUrgence = motifUrgence; }
+    public void setMotifUrgence(String motifUrgence) { this.motifUrgence = motifUrgence == null || motifUrgence.isBlank() ? null : motifUrgence; }
 
     public boolean isPrioritaire() { return prioritaire; }
     public void setPrioritaire(boolean prioritaire) { this.prioritaire = prioritaire; }
@@ -238,7 +246,7 @@ public class Recolte implements Identifiable {
     public void setDateDeclaration(LocalDateTime dateDeclaration) { this.dateDeclaration = dateDeclaration; }
 
     public String getMotifRefus() { return motifRefus; }
-    public void setMotifRefus(String motifRefus) { this.motifRefus = motifRefus; }
+    public void setMotifRefus(String motifRefus) { this.motifRefus = motifRefus == null || motifRefus.isBlank() ? null : motifRefus; }
 
     public LocalDateTime getDateDecision() { return dateDecision; }
     public void setDateDecision(LocalDateTime dateDecision) { this.dateDecision = dateDecision; }
@@ -247,7 +255,7 @@ public class Recolte implements Identifiable {
     public void setNbBennes(int nbBennes) { this.nbBennes = nbBennes; }
 
     public String getMotifNonRecolte() { return motifNonRecolte; }
-    public void setMotifNonRecolte(String motifNonRecolte) { this.motifNonRecolte = motifNonRecolte; }
+    public void setMotifNonRecolte(String motifNonRecolte) { this.motifNonRecolte = motifNonRecolte == null || motifNonRecolte.isBlank() ? null : motifNonRecolte; }
 
     public LocalDateTime getDateMiseAJour() { return dateMiseAJour; }
     public void setDateMiseAJour(LocalDateTime dateMiseAJour) { this.dateMiseAJour = dateMiseAJour; }

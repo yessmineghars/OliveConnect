@@ -5,6 +5,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -142,6 +144,52 @@ class ApiTest {
                 .andExpect(jsonPath("$.parStatut.length()").value(7));
         mvc.perform(get("/api/indicateurs").with(user("collecte"))).andExpect(status().isOk());
         mvc.perform(get("/api/indicateurs").with(user("chef"))).andExpect(status().isForbidden());
+    }
+
+    @Test
+    @DisplayName("Étape 7 : échanges XML réservés à l'admin ; document refusé → 400 XML_INVALIDE avec les erreurs")
+    void echangesXml() throws Exception {
+        // Export : un fichier XML à télécharger
+        mvc.perform(get("/api/xml/vergers").with(user("admin")))
+                .andExpect(status().isOk())
+                .andExpect(header().string("Content-Type", org.hamcrest.Matchers.startsWith("application/xml")))
+                .andExpect(header().string("Content-Disposition", org.hamcrest.Matchers.containsString("oliveconnect-vergers-")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("<verger id=\"1\" agriculteurRef=\"1\">")));
+        mvc.perform(get("/api/xml/bilan").with(user("admin"))).andExpect(status().isOk());
+        mvc.perform(get("/api/xml/vergers").with(user("collecte"))).andExpect(status().isForbidden());
+
+        // Import d'un document non conforme : toutes les erreurs, avec leur ligne
+        String fautif = """
+                <?xml version="1.0" encoding="UTF-8"?>
+                <vergers xmlns="http://www.isims.tn/oliveconnect" dateExport="2026-12-09T10:00:00">
+                  <verger id="1" agriculteurRef="1"><nom>X</nom></verger>
+                </vergers>""";
+        mvc.perform(post("/api/xml/vergers").with(user("admin")).contentType(MediaType.APPLICATION_XML).content(fautif))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("XML_INVALIDE"))
+                .andExpect(jsonPath("$.erreurs[0]").value(org.hamcrest.Matchers.startsWith("ligne 3 :")));
+
+        // Import d'un document correct (l'export lui-même) : 14 vergers mis à jour
+        String export = mvc.perform(get("/api/xml/vergers").with(user("admin"))).andReturn().getResponse()
+                .getContentAsString(java.nio.charset.StandardCharsets.UTF_8);
+        mvc.perform(post("/api/xml/vergers").with(user("admin")).contentType(MediaType.APPLICATION_XML).content(export))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.crees").value(0))
+                .andExpect(jsonPath("$.misAJour").value(14));
+
+        // Relecture d'une archive de bilan
+        String bilan = mvc.perform(get("/api/xml/bilan").with(user("admin"))).andReturn().getResponse()
+                .getContentAsString(java.nio.charset.StandardCharsets.UTF_8);
+        mvc.perform(post("/api/xml/bilan/lecture").with(user("admin")).contentType(MediaType.APPLICATION_XML).content(bilan))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.campagne").value("2026-2027"))
+                .andExpect(jsonPath("$.pressoirs").value(3));
+
+        // Document XML d'une alerte : visible par son auteur (agri1), pas par un autre agriculteur
+        mvc.perform(get("/api/alertes/2/xml").with(user("agri1")))
+                .andExpect(status().isOk())
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("<signalement id=\"2\"")));
+        mvc.perform(get("/api/alertes/2/xml").with(user("agri2"))).andExpect(status().isForbidden());
     }
 
     @Test

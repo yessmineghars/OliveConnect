@@ -1,5 +1,7 @@
 package tn.isims.oliveconnect.pressoirs.modele;
 
+import jakarta.xml.bind.annotation.XmlAttribute;
+import jakarta.xml.bind.annotation.XmlType;
 import java.time.LocalDateTime;
 import tn.isims.oliveconnect.commun.Identifiable;
 import tn.isims.oliveconnect.commun.RegleMetierException;
@@ -11,17 +13,24 @@ import tn.isims.oliveconnect.ressources.modele.Benne;
  * « enregistre » ResponsablePressoir.
  * ⚠ Ajouts : etatSanitaire, tauxImpuretes, conforme, commentaire.
  */
+// XML : ReceptionOlivesType de pressoirs.xsd
+@XmlType(propOrder = {"dateReception", "poids", "qualite", "etatSanitaire", "tauxImpuretes", "conforme", "commentaire"})
 public class ReceptionOlives implements Identifiable {
 
     /** Identifiant unique. */
+    @XmlAttribute
     private Long id;
     /** Tournée d'où proviennent les olives. */
+    @XmlAttribute(name = "tourneeRef")
     private Long tourneeId;
     /** Benne réceptionnée. */
+    @XmlAttribute(name = "benneRef")
     private Long benneId;
     /** Pressoir qui reçoit. */
+    @XmlAttribute(name = "pressoirRef")
     private Long pressoirId;
     /** Responsable qui enregistre la réception. */
+    @XmlAttribute(name = "responsablePressoirRef")
     private Long responsablePressoirId;
     /** Date et heure de réception. */
     private LocalDateTime dateReception;
@@ -67,7 +76,7 @@ public class ReceptionOlives implements Identifiable {
         this.etatSanitaire = etatSanitaire;
         this.tauxImpuretes = tauxImpuretes;
         this.conforme = conforme;
-        this.commentaire = conforme ? "" : commentaire;
+        this.commentaire = conforme ? null : commentaire;   // pas de commentaire = null (absent du XML)
     }
 
     // ---------- Accesseurs ----------
@@ -106,5 +115,5 @@ public class ReceptionOlives implements Identifiable {
     public void setConforme(boolean conforme) { this.conforme = conforme; }
 
     public String getCommentaire() { return commentaire; }
-    public void setCommentaire(String commentaire) { this.commentaire = commentaire; }
+    public void setCommentaire(String commentaire) { this.commentaire = commentaire == null || commentaire.isBlank() ? null : commentaire; }
 }

@@ -1,14 +1,19 @@
 package tn.isims.oliveconnect.pressoirs.modele;
 
+import jakarta.xml.bind.annotation.XmlAttribute;
+import jakarta.xml.bind.annotation.XmlType;
 import com.fasterxml.jackson.annotation.JsonIgnore;
 
 import tn.isims.oliveconnect.commun.Identifiable;
 import tn.isims.oliveconnect.commun.RegleMetierException;
 
 /** Pressoir de la coopérative. ⚠ Ajout : localisation. */
+// XML : PressoirType de pressoirs.xsd
+@XmlType(propOrder = {"nom", "localisation", "capaciteDisponibleKg"})
 public class Pressoir implements Identifiable {
 
     /** Identifiant unique. */
+    @XmlAttribute
     private Long id;
     /** Nom (ex. « Pressoir Nord »). */
     private String nom;

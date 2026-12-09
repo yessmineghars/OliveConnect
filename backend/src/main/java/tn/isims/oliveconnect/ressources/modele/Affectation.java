@@ -1,5 +1,8 @@
 package tn.isims.oliveconnect.ressources.modele;
 
+import jakarta.xml.bind.annotation.XmlAttribute;
+import jakarta.xml.bind.annotation.XmlType;
+import jakarta.xml.bind.annotation.XmlTransient;
 import java.time.LocalDate;
 import tn.isims.oliveconnect.commun.Identifiable;
 import tn.isims.oliveconnect.commun.RegleMetierException;
@@ -9,13 +12,18 @@ import tn.isims.oliveconnect.commun.TransitionInterditeException;
  * Affectation d'une ressource à une tournée sur une période — cycle de vie fig. 3.13 :
  * Planifiée → En cours → Terminée ; Planifiée ou En cours → Annulée.
  */
+// XML : AffectationType de tournees.xsd
+@XmlType(propOrder = {"dateDebut", "dateFin", "statut"})
 public class Affectation implements Identifiable {
 
     /** Identifiant unique. */
+    @XmlAttribute
     private Long id;
     /** Ressource affectée (association « concerne »). */
+    @XmlAttribute(name = "ressourceRef")
     private Long ressourceId;
     /** Tournée qui reçoit la ressource (association « reçoit »). */
+    @XmlTransient   // dans le XML, l'affectation est rangée DANS sa tournée
     private Long tourneeId;
     /** Début de l'affectation. */
     private LocalDate dateDebut;

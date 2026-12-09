@@ -1,14 +1,21 @@
 package tn.isims.oliveconnect.signalements.modele;
 
+import jakarta.xml.bind.annotation.XmlAttribute;
+import jakarta.xml.bind.annotation.XmlType;
+import jakarta.xml.bind.annotation.XmlTransient;
 import java.time.LocalDateTime;
 import tn.isims.oliveconnect.commun.Identifiable;
 
 /** Historique du traitement d'une alerte (association « historise »). */
+// XML : SuiviSignalementType de signalements.xsd
+@XmlType(propOrder = {"date", "commentaire", "nouveauStatut", "photo"})
 public class SuiviSignalement implements Identifiable {
 
     /** Identifiant unique. */
+    @XmlAttribute
     private Long id;
     /** Alerte suivie. */
+    @XmlTransient   // dans le XML, le suivi est rangé DANS son signalement
     private Long signalementId;
     /** Date et heure. */
     private LocalDateTime date;
@@ -48,5 +55,5 @@ public class SuiviSignalement implements Identifiable {
     public void setNouveauStatut(StatutSignalement nouveauStatut) { this.nouveauStatut = nouveauStatut; }
 
     public String getPhoto() { return photo; }
-    public void setPhoto(String photo) { this.photo = photo; }
+    public void setPhoto(String photo) { this.photo = photo == null || photo.isBlank() ? null : photo; }
 }

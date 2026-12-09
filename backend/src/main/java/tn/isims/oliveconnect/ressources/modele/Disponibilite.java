@@ -1,15 +1,21 @@
 package tn.isims.oliveconnect.ressources.modele;
 
+import jakarta.xml.bind.annotation.XmlAttribute;
+import jakarta.xml.bind.annotation.XmlType;
 import java.time.LocalDate;
 import tn.isims.oliveconnect.commun.Identifiable;
 import tn.isims.oliveconnect.commun.RegleMetierException;
 
 /** Période d'indisponibilité d'une ressource (panne, absence) — association Ressource 1 — * Disponibilite. */
+// XML : DisponibiliteType de ressources.xsd
+@XmlType(propOrder = {"dateDebut", "dateFin", "motif"})
 public class Disponibilite implements Identifiable {
 
     /** Identifiant unique. */
+    @XmlAttribute
     private Long id;
     /** Ressource concernée. */
+    @XmlAttribute(name = "ressourceRef")
     private Long ressourceId;
     /** Premier jour d'indisponibilité. */
     private LocalDate dateDebut;

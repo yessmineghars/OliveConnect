@@ -8,12 +8,12 @@
   <reception id="1" tourneeRef="2" benneRef="9" pressoirRef="9" responsablePressoirRef="6">
     <dateReception>2026-12-03T17:05:00</dateReception>
     <poids>5350</poids>
-    <!-- Erreur 2 : catégorie inconnue -->
-    <qualite>Excellente</qualite>
+    <qualite>Extra</qualite>
     <etatSanitaire>Sain</etatSanitaire>
     <!-- Erreur 3 : un pourcentage ne dépasse pas 100 -->
     <tauxImpuretes>120</tauxImpuretes>
-    <conforme>true</conforme>
+    <!-- Erreur 2 : un booléen s'écrit true ou false -->
+    <conforme>oui</conforme>
   </reception>
   <!-- Erreur 4 : réception sans poids -->
   <reception id="2" tourneeRef="1" benneRef="10" pressoirRef="1" responsablePressoirRef="6">

@@ -36,7 +36,7 @@
     <xs:sequence>
       <xs:element name="dateReception" type="xs:dateTime"/>
       <xs:element name="poids" type="Kilogrammes"/>
-      <xs:element name="qualite" type="CategorieQualite"/>
+      <xs:element name="qualite" type="TexteCourt"/>
       <!-- ⚠ ajoutés à l'étape 2 -->
       <xs:element name="etatSanitaire" type="TexteCourt"/>
       <xs:element name="tauxImpuretes" type="Pourcentage"/>

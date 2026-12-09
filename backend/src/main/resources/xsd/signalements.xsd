@@ -12,7 +12,8 @@
                                      → éléments <suivi> IMBRIQUÉS dans le <signalement> :
                                        un suivi n'a pas de sens sans son signalement
                                        (en Java : SuiviSignalement.signalementId, ici inutile)
-    ⚠ enum StatutSignalement, DecisionAlerte, gravité → types énumérés (oliveconnect-types.xsd)
+    enum StatutSignalement            → type énuméré (oliveconnect-types.xsd)
+    attributs String (type, gravite, decision) → texte (TexteCourt), exactement comme en Java
 -->
 <xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema"
            xmlns="http://www.isims.tn/oliveconnect"
@@ -42,13 +43,14 @@
       <xs:element name="type" type="TexteCourt"/>
       <xs:element name="description" type="TexteLong"/>
       <!-- ⚠ ajoutés à l'étape 2 -->
-      <xs:element name="gravite" type="Gravite"/>
+      <!-- Faible, Moyenne ou Élevée : texte, comme dans le diagramme et en Java -->
+      <xs:element name="gravite" type="TexteCourt"/>
       <xs:element name="statut" type="StatutSignalement"/>
       <xs:element name="latitude" type="Latitude"/>
       <xs:element name="longitude" type="Longitude"/>
       <xs:element name="photo" type="PhotoDataUrl" minOccurs="0"/>
       <!-- Remplis quand l'alerte est traitée -->
-      <xs:element name="decision" type="DecisionAlerte" minOccurs="0"/>
+      <xs:element name="decision" type="TexteCourt" minOccurs="0"/>
       <xs:element name="dateTraitement" type="xs:dateTime" minOccurs="0"/>
       <!-- Composition : l'historique est rangé à l'intérieur de l'alerte -->
       <xs:element name="suivi" type="SuiviSignalementType" minOccurs="0" maxOccurs="unbounded"/>

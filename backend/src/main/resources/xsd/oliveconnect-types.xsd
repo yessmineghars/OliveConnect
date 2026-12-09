@@ -175,16 +175,6 @@
     </xs:restriction>
   </xs:simpleType>
 
-  <!-- ⚠ Gravité d'une alerte : String en Java, mais seules ces 3 valeurs sont proposées à l'écran.
-       Le schéma est donc plus strict que le code Java (à aligner à l'étape 7). -->
-  <xs:simpleType name="Gravite">
-    <xs:restriction base="xs:string">
-      <xs:enumeration value="Faible"/>
-      <xs:enumeration value="Moyenne"/>
-      <xs:enumeration value="Élevée"/>
-    </xs:restriction>
-  </xs:simpleType>
-
   <!-- Avancement d'une récolte : entier de 0 à 100 % -->
   <xs:simpleType name="PourcentageEntier">
     <xs:restriction base="xs:nonNegativeInteger">
@@ -234,15 +224,6 @@
     <xs:restriction base="xs:int">
       <xs:enumeration value="1"/>
       <xs:enumeration value="2"/>
-    </xs:restriction>
-  </xs:simpleType>
-
-  <!-- ⚠ Catégorie de qualité d'un lot reçu au pressoir (String en Java, liste fixée par l'écran) -->
-  <xs:simpleType name="CategorieQualite">
-    <xs:restriction base="xs:string">
-      <xs:enumeration value="Extra"/>
-      <xs:enumeration value="Première"/>
-      <xs:enumeration value="Seconde"/>
     </xs:restriction>
   </xs:simpleType>
 

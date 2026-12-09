@@ -1,5 +1,6 @@
 package tn.isims.oliveconnect.ressources.modele;
 
+import jakarta.xml.bind.annotation.XmlType;
 import java.util.Set;
 import tn.isims.oliveconnect.commun.RegleMetierException;
 
@@ -9,6 +10,8 @@ import tn.isims.oliveconnect.commun.RegleMetierException;
  * En maintenance → Hors service (puis suppression).
  * Les approvisionnements (filets, vibreurs) sont des Materiel avec une quantité (décision 9).
  */
+// XML : MaterielType = extension de RessourceType
+@XmlType(propOrder = {"reference", "typeMateriel", "quantite"})
 public class Materiel extends Ressource {
 
     /** Identifiant du matériel (unique). */

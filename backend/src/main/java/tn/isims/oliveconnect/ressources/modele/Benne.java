@@ -1,8 +1,11 @@
 package tn.isims.oliveconnect.ressources.modele;
 
+import jakarta.xml.bind.annotation.XmlType;
 import tn.isims.oliveconnect.commun.RegleMetierException;
 
 /** Benne (sous-classe de Materiel) : sa capacité limite les quantités transportées. */
+// XML : BenneType = extension de MaterielType
+@XmlType(propOrder = {"capaciteKg"})
 public class Benne extends Materiel {
 
     /** Capacité en kg (> 0). */

@@ -1,11 +1,14 @@
 package tn.isims.oliveconnect.ressources.modele;
 
+import jakarta.xml.bind.annotation.XmlType;
 import java.util.Set;
 
 /**
  * Ouvrier saisonnier — cycle de vie fig. 3.14 :
  * Disponible ⇄ Affecté ; Disponible ⇄ Indisponible ; Affecté → Indisponible.
  */
+// XML : OuvrierType = extension de RessourceType
+@XmlType(propOrder = {"fonction", "telephone"})
 public class Ouvrier extends Ressource {
 
     /** Compétences (ex. cueilleur, conducteur). */

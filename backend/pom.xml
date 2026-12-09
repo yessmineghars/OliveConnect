@@ -17,8 +17,14 @@
 		<!-- Java 17 (LTS), choix de l'équipe -->
 		<java.version>17</java.version>
 	</properties>
-	<!-- Bibliothèques utilisées (Maven les télécharge). JAXB arrivera à l'étape 7. -->
+	<!-- Bibliothèques utilisées (Maven les télécharge). -->
 	<dependencies>
+		<!-- Étape 7 : JAXB (Jakarta XML Binding), objets Java ⇄ documents XML.
+		     Pas de numéro de version : Spring Boot choisit la version compatible. -->
+		<dependency>
+			<groupId>org.glassfish.jaxb</groupId>
+			<artifactId>jaxb-runtime</artifactId>
+		</dependency>
 		<!-- Validation des données reçues (@NotBlank, @Positive…) -->
 		<dependency>
 			<groupId>org.springframework.boot</groupId>

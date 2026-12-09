@@ -83,12 +83,12 @@ class SchemasXsdTest {
     }
 
     @Test
-    @DisplayName("signalements.xsd : gravité inconnue, latitude impossible, décision inconnue, suivi incomplet → refusés")
+    @DisplayName("signalements.xsd : statut inconnu, latitude impossible, date mal écrite, suivi incomplet → refusés")
     void signalementsInvalide() throws Exception {
         String tout = String.join("\n", valider("signalements.xsd", "signalements-invalide.xml"));
-        assertThat(tout).contains("Catastrophique");     // hors de l'énumération Gravite
+        assertThat(tout).contains("OUVERTE");            // hors de l'énumération StatutSignalement
         assertThat(tout).contains("134.736");            // Latitude : 90 au maximum
-        assertThat(tout).contains("ARROSER");            // hors de l'énumération DecisionAlerte
+        assertThat(tout).contains("06/12/2026 17h45");   // xs:dateTime attend 2026-12-06T17:45:00
         assertThat(tout).contains("commentaire");        // élément obligatoire du suivi manquant
     }
 
@@ -131,11 +131,11 @@ class SchemasXsdTest {
     }
 
     @Test
-    @DisplayName("pressoirs.xsd : pressoir inconnu, qualité inconnue, impuretés > 100 %, poids manquant → refusés")
+    @DisplayName("pressoirs.xsd : pressoir inconnu, « oui » au lieu de true, impuretés > 100 %, poids manquant → refusés")
     void pressoirsInvalide() throws Exception {
         String tout = String.join("\n", valider("pressoirs.xsd", "pressoirs-invalide.xml"));
         assertThat(tout).contains("refReceptionPressoir");
-        assertThat(tout).contains("Excellente");
+        assertThat(tout).contains("oui");                // xs:boolean : true ou false
         assertThat(tout).contains("120");
         assertThat(tout).contains("poids");
     }

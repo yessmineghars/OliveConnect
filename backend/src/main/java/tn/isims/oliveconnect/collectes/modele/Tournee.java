@@ -1,10 +1,17 @@
 package tn.isims.oliveconnect.collectes.modele;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
+import jakarta.xml.bind.annotation.XmlAttribute;
+import jakarta.xml.bind.annotation.XmlElement;
+import jakarta.xml.bind.annotation.XmlType;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.List;
 import tn.isims.oliveconnect.commun.Identifiable;
 import tn.isims.oliveconnect.commun.RegleMetierException;
 import tn.isims.oliveconnect.commun.TransitionInterditeException;
+import tn.isims.oliveconnect.ressources.modele.Affectation;
 
 /**
  * Tournée de collecte : regroupe des récoltes, reçoit des affectations de ressources.
@@ -12,9 +19,12 @@ import tn.isims.oliveconnect.commun.TransitionInterditeException;
  * (responsableCollecteId), ⚠ destination Pressoir (pressoirId).
  * ⚠ Ajout : etapeCourante.
  */
+// XML (étape 7) : type TourneeType de tournees.xsd
+@XmlType(propOrder = {"date", "creneau", "poidsEstimeKg", "statut", "etapeCourante", "affectations"})
 public class Tournee implements Identifiable {
 
     /** Identifiant unique. */
+    @XmlAttribute
     private Long id;
     /** Jour de la tournée. */
     private LocalDate date;
@@ -25,13 +35,25 @@ public class Tournee implements Identifiable {
     /** Statut (cycle de vie fig. 3.12). */
     private StatutTournee statut;
     /** Chef d'équipe qui dirige la tournée. */
+    @XmlAttribute(name = "chefEquipeRef")
     private Long chefEquipeId;
     /** Responsable de collecte qui l'a planifiée. */
+    @XmlAttribute(name = "responsableCollecteRef")
     private Long responsableCollecteId;
     /** ⚠ Pressoir de destination. */
+    @XmlAttribute(name = "pressoirRef")
     private Long pressoirId;
     /** ⚠ Dernière étape atteinte sur le terrain. */
     private String etapeCourante;
+    /**
+     * Composition UML « une Tournée contient ses Affectations » (1..*), utilisée pour le XML :
+     * dans l'application, les affectations sont rangées dans leur propre dépôt.
+     * Le gestionnaire des échanges XML remplit cette liste juste avant d'écrire le document.
+     * @JsonIgnore : elle n'apparaît pas dans les réponses JSON de l'API.
+     */
+    @XmlElement(name = "affectation")
+    @JsonIgnore
+    private List<Affectation> affectations = new ArrayList<>();
 
     /** Constructeur vide (relecture JSON / XML / BaseX). */
     public Tournee() {
@@ -135,4 +157,7 @@ public class Tournee implements Identifiable {
 
     public String getEtapeCourante() { return etapeCourante; }
     public void setEtapeCourante(String etapeCourante) { this.etapeCourante = etapeCourante; }
+
+    public List<Affectation> getAffectations() { return affectations; }
+    public void setAffectations(List<Affectation> affectations) { this.affectations = affectations; }
 }
