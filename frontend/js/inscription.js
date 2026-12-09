@@ -30,6 +30,13 @@ document.addEventListener("DOMContentLoaded", () => {
   brancherValidation(formulaire, regles, donnees => {
     // Étape 5 du projet : ici, envoi de la demande au serveur (fetch POST).
     // Le mot de passe ne sera JAMAIS conservé dans le navigateur.
+    // En attendant le serveur, la demande est rangée dans le magasin local :
+    // l'administrateur la verra dans « Demandes d'inscription ».
+    Magasin.ajouter("demandesInscription", {
+      nom: donnees.nom, prenom: donnees.prenom, cin: donnees.cin, telephone: donnees.telephone,
+      email: donnees.email, adresse: donnees.adresse, nbVergers: Number(donnees.nbVergers),
+      localisationVergers: donnees.localisationVergers, dateDemande: aujourdhui(), statut: "EN_ATTENTE"
+    });
     formulaire.reset();
     document.getElementById("confirmation-envoi").hidden = false;
     formulaire.hidden = true;

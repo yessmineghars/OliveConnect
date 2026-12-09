@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<!-- Page de connexion (tous les profils authentifiés)
+     Diagrammes de séquence : « ref DS1 – S'authentifier »
+     Classe frontière : FormulaireConnexion -->
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Connexion — OliveConnect</title>
+  <link rel="icon" href="img/logo.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/charte.css">
+  <link rel="stylesheet" href="css/composants.css">
+  <link rel="stylesheet" href="css/pages.css">
+</head>
+<body class="page-connexion">
+
+  <main class="conteneur connexion">
+    <a class="logo" href="index.html" style="justify-content:center;margin-bottom:1.25rem">
+      <img src="img/logo.svg" alt=""><span>Olive<b>Connect</b></span>
+    </a>
+
+    <form id="form-connexion" class="carte-ui apparition">
+      <h1>Connexion</h1>
+      <p class="aide-champ" style="margin-bottom:1rem">Accédez à votre espace OliveConnect.</p>
+      <div class="champ">
+        <label for="login">Identifiant</label>
+        <input id="login" name="login" autocomplete="username" required>
+        <div class="erreur-msg"></div>
+      </div>
+      <div class="champ">
+        <label for="motDePasse">Mot de passe</label>
+        <input id="motDePasse" name="motDePasse" type="password" autocomplete="current-password" required>
+        <div class="erreur-msg"></div>
+      </div>
+      <div id="erreur-connexion" class="message-erreur-global" role="alert" hidden></div>
+      <button type="submit" class="btn btn-principal" style="width:100%">Se connecter</button>
+      <p style="text-align:center;margin:1rem 0 0;font-size:.92rem">
+        Pas encore de compte ? <a href="inscription.html">Demander une inscription</a>
+      </p>
+    </form>
+
+    <!-- Comptes de démonstration (projet universitaire) : un clic remplit le formulaire -->
+    <section class="carte-ui comptes-demo apparition" style="animation-delay:.1s">
+      <h2>Comptes de démonstration</h2>
+      <p class="aide-champ">Mot de passe de tous les comptes : <strong>olive2026</strong>. Cliquez sur un compte pour remplir le formulaire.</p>
+      <div id="liste-comptes" class="liste-comptes"></div>
+      <button type="button" id="bouton-reinitialiser" class="btn btn-contour btn-petit" style="margin-top:.75rem">Réinitialiser les données de démonstration</button>
+    </section>
+  </main>
+
+  <template id="aide-page">
+    <h2>Aide — Connexion</h2>
+    <ul>
+      <li>Saisissez l'<strong>identifiant</strong> et le <strong>mot de passe</strong> reçus lors de l'activation de votre compte.</li>
+      <li>Vous serez dirigé automatiquement vers l'espace de votre profil (agriculteur, responsable de collecte…).</li>
+      <li>Pas de compte ? Faites une <strong>demande d'inscription</strong> : l'administrateur la validera.</li>
+    </ul>
+  </template>
+
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <script src="js/commun.js"></script>
+  <script src="js/donnees-factices.js"></script>
+  <script src="js/magasin.js"></script>
+  <script src="js/referentiels.js"></script>
+  <script src="js/session.js"></script>
+  <script src="js/validation.js"></script>
+  <script src="js/connexion.js"></script>
+</body>
+</html>

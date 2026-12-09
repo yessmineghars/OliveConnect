@@ -3,8 +3,8 @@
 | N° | Étape | État | Date de validation | Fiche |
 |----|-------|------|--------------------|-------|
 | 0 | Environnement et dépôt GitHub | validée | 08/12/2026 | `docs/fiches/00-environnement-et-github.md` |
-| 1 | Front-end : charte graphique, pages publiques, carte | terminée (en attente de VALIDÉ) | 08/12/2026 | `docs/fiches/01-front-charte-et-carte.md` |
-| 2 | Front-end : espaces des profils et formulaires | à faire | | |
+| 1 | Front-end : charte graphique, pages publiques, carte | validée | 08/12/2026 | `docs/fiches/01-front-charte-et-carte.md` |
+| 2 | Front-end : espaces des profils et formulaires | terminée, à valider | | `docs/fiches/02-front-espaces-et-formulaires.md` |
 | 3 | Back-end Java : projet Spring Boot et modèle métier | à faire | | |
 | 4 | Back-end Java : services métier, API REST, sécurité | à faire | | |
 | 5 | Relier le front-end et le back-end | à faire | | |
@@ -23,6 +23,11 @@ Voir la section « Décisions validées » de `CLAUDE.md` (points marqués ⚠).
 
 - Étape 1 : maquette validée (logo B, carte OSM + satellite), charte CSS, composants, page d'accueil avec carte interactive (filtres, satellite, liste), page « Demander une inscription » avec validation. Site dans `frontend/` (Live Server).
 
+- Étape 2 : connexion et session, cadre commun des espaces (menu par profil, aide, visite guidée, notifications), six espaces complets (agriculteur, collecte, chef d'équipe, logistique, pressoir, administrateur), règles métier et transitions des diagrammes d'états, tableau de bord (Chart.js 4.6.3), photo jointe aux alertes. Tests : `tests/navigateur/etape-02.md`. Tableau écran ↔ classe frontière dans la fiche 02.
+
 ## Reste à faire
+- Exercice étape 1 (facultatif) : règle « lettres uniquement » pour nom et prénom dans `inscription.js`.
 - Inviter les coéquipiers sur GitHub (Settings → Collaborators).
-- Étape 2 : page de connexion, espaces des profils, formulaires, aide contextuelle et visite guidée, tableau écran ↔ classe frontière.
+- Exercice étape 2 (facultatif) : seuil « Stock faible » à 10 dans `logistique.js`.
+- Mettre à jour les diagrammes du rapport avec les écarts de la fiche 02 (rubrique 5).
+- Étape 3 : projet Spring Boot (Java 17) et modèle métier.

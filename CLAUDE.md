@@ -26,7 +26,7 @@ E. Message final : « Étape NN terminée. Teste, lis la fiche, pose-moi tes que
 « Reprends le projet » = relire ce fichier, `PROGRESSION.md` et la dernière fiche avant de continuer.
 
 ## Choix techniques (versions vérifiées le 08/12/2026)
-- Front : HTML5, CSS3, JavaScript vanilla (sans framework). Carte : **Leaflet 1.9.4** (dernière stable ; la 2.0 est encore en bêta) + OpenStreetMap. Graphiques : Chart.js (version à vérifier à l'étape 2).
+- Front : HTML5, CSS3, JavaScript vanilla (sans framework). Carte : **Leaflet 1.9.4** (dernière stable ; la 2.0 est encore en bêta) + OpenStreetMap. Graphiques : **Chart.js 4.6.3** (vérifié sur npm le 09/12/2026, CDN jsDelivr `chart.umd.min.js`).
 - Back : **Java 17 (LTS, Eclipse Temurin, déjà installé — choix de l'étudiante ; Spring Boot 4 exige Java 17 minimum)**, **Spring Boot 4.2.x** (à confirmer sur start.spring.io à l'étape 3), Maven via `mvnw`. MVC en couches : contrôleurs REST → services (Gestionnaire…) → dépôts (DAO) → modèle.
 - XML : XSD, JAXB (Jakarta XML Binding), `javax.xml.validation`.
 - Base : **BaseX 12.4** (base XML native, seule base du projet), requêtes XQuery.
@@ -50,6 +50,12 @@ E. Message final : « Étape NN terminée. Teste, lis la fiche, pose-moi tes que
 7. **Paquetages** (diagramme de paquetages détaillé + couches) : vergers, collectes, signalements, ressources, pressoirs, performances, comptes (comptes et sécurité), notifications, echangesxml.
 8. ⚠ **Architecture simplifiée par rapport aux diagrammes de composants et de déploiement** : BaseX = seule base (pas de PostgreSQL) ; simulateurs météo/pressoir en Java dans le même projet (pas de Python/FastAPI) ; pas de Nginx ; notifications dans l'application (pas de SMS/e-mail) ; pas de PWA hors-ligne.
 9. Approvisionnements (filets, vibreurs) = classe **Materiel** (attributs type, quantite), sans nouvelle classe.
+
+## Décisions de l'étape 2 (09/12/2026)
+- Décision 8 confirmée : aucun envoi réel d'e-mail ni de SMS (notifications dans l'application, e-mails simulés à l'écran).
+- Photo jointe aux alertes acceptée (Signalement.photo, image réduite à 800 px).
+- Écarts ⚠ supplémentaires (liste complète : fiche 02, rubrique 5) : Verger.nombreArbres ; Recolte.motifRefus/dateDecision/nbBennes/motifNonRecolte ; transition Recolte EN_COURS → VALIDEE ; Signalement.gravite/photo/responsableId/decision/dateTraitement ; Tournee.etapeCourante, SuiviTournee.etape ; ReceptionOlives.etatSanitaire/tauxImpuretes/conforme/commentaire ; nouvelles classes DemandeModification, DemandeInscription, JournalComptes, Parametres (seuils + variétés).
+- Front provisoire : données dans localStorage (clé `oliveconnect-donnees-v3`), règles dans `frontend/js/regles-metier.js` → à réécrire en Java (étape 4).
 
 ## Plan des étapes
 0 Environnement et GitHub · 1 Front : charte et carte · 2 Front : espaces et formulaires · 3 Back : modèle métier · 4 Back : services, API, sécurité · 5 Intégration front/back · 6 XML et XSD · 7 Sérialisation et validation · 8 BaseX · 9 Interopérabilité et indicateurs · 10 Tests · 11 Publication et soutenance.

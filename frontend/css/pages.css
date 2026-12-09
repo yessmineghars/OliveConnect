@@ -128,6 +128,17 @@
   .grille-form { grid-template-columns: 1fr 1fr; }
 }
 
+/* ---------- Page de connexion ---------- */
+.page-connexion { background: linear-gradient(160deg, var(--creme) 0%, #EEF2E4 100%); min-height: 100vh; }
+.connexion { max-width: 440px; padding-top: 3rem; padding-bottom: 3rem; display: grid; gap: 1.25rem; }
+.connexion h1 { font-size: 1.6rem; }
+.message-erreur-global { background: #FBE4E4; color: var(--erreur); border-radius: var(--rayon-petit); padding: .65rem .8rem; margin-bottom: 1rem; font-size: .92rem; }
+.comptes-demo h2 { font-size: 1.05rem; }
+.liste-comptes { display: grid; gap: .5rem; margin-top: .75rem; }
+.compte-demo { font: inherit; text-align: left; display: flex; flex-direction: column; gap: .1rem; background: var(--creme); border: 1.5px solid var(--bordure); border-radius: var(--rayon-petit); padding: .55rem .8rem; cursor: pointer; transition: border-color var(--transition), background var(--transition); }
+.compte-demo:hover { border-color: var(--olive); background: var(--olive-clair); }
+.compte-demo span { font-size: .85rem; color: var(--gris); }
+
 /* ---------- Pied de page ---------- */
 .pied { background: var(--anthracite); color: #E8E6DF; padding: 2.5rem 0 1.5rem; font-size: .92rem; }
 .pied .grille { gap: 1.5rem; }

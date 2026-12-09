@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<!-- Espace Chef d'équipe (espace privé, profil ChefEquipe)
+     Classes frontière : IHM_Suivi (avancement des tournées)
+     La page est volontairement presque vide : js/espace.js construit le menu et les écrans. -->
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Espace Chef d'équipe — OliveConnect</title>
+  <link rel="icon" href="img/logo.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/charte.css">
+  <link rel="stylesheet" href="css/composants.css">
+  <link rel="stylesheet" href="css/pages.css">
+  <link rel="stylesheet" href="css/espace.css">
+</head>
+<body class="espace">
+  <noscript>OliveConnect a besoin de JavaScript pour afficher votre espace.</noscript>
+
+  <!-- Ordre important : chaque fichier utilise ce que les précédents ont défini -->
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <script src="js/commun.js"></script>
+  <script src="js/donnees-factices.js"></script>
+  <script src="js/magasin.js"></script>
+  <script src="js/referentiels.js"></script>
+  <script src="js/session.js"></script>
+  <script src="js/validation.js"></script>
+  <script src="js/visite.js"></script>
+  <script src="js/espace.js"></script>
+  <script src="js/regles-metier.js"></script>
+  <script src="js/chef-equipe.js"></script>
+  <script>Espace.demarrer("ChefEquipe");</script>
+</body>
+</html>

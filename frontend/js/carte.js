@@ -96,11 +96,66 @@ function remplirSelect(select, options) {
   options.forEach(({ valeur, libelle }) => select.add(new Option(libelle, valeur)));
 }
 
+/** Distance en kilomètres entre deux points GPS (formule de haversine). */
+function distanceKm(lat1, lng1, lat2, lng2) {
+  const rad = d => d * Math.PI / 180;
+  const a = Math.sin(rad(lat2 - lat1) / 2) ** 2 +
+            Math.cos(rad(lat1)) * Math.cos(rad(lat2)) * Math.sin(rad(lng2 - lng1) / 2) ** 2;
+  return 6371 * 2 * Math.asin(Math.sqrt(a));     // 6371 km = rayon de la Terre
+}
+
+/**
+ * Petite carte pour CHOISIR une position (formulaires verger et alerte).
+ * - un clic sur la carte place l'épingle ;
+ * - le bouton « Utiliser ma position » demande la géolocalisation au navigateur ;
+ * - la position choisie est recopiée dans les champs latitude / longitude.
+ * Renvoie un objet { placer(lat, lng), localiser() }.
+ */
+function brancherSelecteurPosition(idCarte, champLat, champLng, boutonGps) {
+  const carte = creerFondDeCarte(idCarte, { zoom: 9, satellite: true });
+  let epingle = null;
+
+  function placer(lat, lng, centrer = true) {
+    lat = Number(lat.toFixed(5));
+    lng = Number(lng.toFixed(5));
+    if (epingle) epingle.setLatLng([lat, lng]);
+    else epingle = L.marker([lat, lng], { draggable: true }).addTo(carte)
+      .on("dragend", e => placer(e.target.getLatLng().lat, e.target.getLatLng().lng, false));
+    champLat.value = lat;
+    champLng.value = lng;
+    champLat.dispatchEvent(new Event("blur"));        // relance la validation du champ
+    if (centrer) carte.setView([lat, lng], Math.max(carte.getZoom(), 13));
+  }
+
+  /** Géolocalisation ; en cas de refus : choix manuel sur la carte (scénario alternatif A1). */
+  function localiser() {
+    if (!navigator.geolocation) {
+      afficherToast("Géolocalisation indisponible", "Touchez la carte pour indiquer la position.", "erreur");
+      return;
+    }
+    boutonGps.disabled = true;
+    navigator.geolocation.getCurrentPosition(
+      pos => { boutonGps.disabled = false; placer(pos.coords.latitude, pos.coords.longitude); },
+      () => {
+        boutonGps.disabled = false;
+        afficherToast("Position non obtenue", "Géolocalisation refusée ou indisponible : touchez la carte pour indiquer la position.", "erreur");
+      },
+      { enableHighAccuracy: true, timeout: 10000 });
+  }
+
+  carte.on("click", e => placer(e.latlng.lat, e.latlng.lng, false));
+  boutonGps?.addEventListener("click", localiser);
+  // Dans une fenêtre qui vient de s'ouvrir, Leaflet doit recalculer la taille de la carte
+  setTimeout(() => carte.invalidateSize(), 150);
+  return { placer, localiser, carte };
+}
+
 /* ---------------------------------------------------------------------
-   Initialisation de la page d'accueil
+   Initialisation de la page d'accueil (seulement si la page contient la carte publique)
    --------------------------------------------------------------------- */
 document.addEventListener("DOMContentLoaded", () => {
-  const vergers = VERGERS_FACTICES;        // étape 5 : remplacé par un appel à l'API
+  if (!document.getElementById("carte-vergers")) return;   // carte.js est aussi utilisé dans les espaces
+  const vergers = Magasin.lire("vergers");   // étape 5 : remplacé par un appel à l'API
   document.getElementById("nb-vergers").textContent = vergers.length;
 
   const zoneListe = document.getElementById("liste-vergers");

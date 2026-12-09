@@ -1,0 +1,188 @@
+/* =====================================================================
+   OliveConnect — Mise en page des espaces privés (après connexion)
+   Menu latéral (selon le profil) + barre du haut + zone de contenu.
+   Téléphone d'abord : le menu latéral est caché et s'ouvre avec ☰.
+   ===================================================================== */
+
+.espace { min-height: 100vh; }
+
+/* ---------- Menu latéral ---------- */
+.menu-lateral {
+  position: fixed;
+  inset: 0 auto 0 0;
+  width: 260px;
+  background: var(--anthracite);
+  color: #E8E6DF;
+  display: flex;
+  flex-direction: column;
+  padding: 1.1rem .9rem;
+  z-index: 950;
+  transform: translateX(-100%);        /* caché à gauche sur téléphone */
+  transition: transform .25s ease;
+}
+.menu-lateral.ouvert { transform: none; }
+.menu-lateral .logo { color: #fff; margin: 0 .4rem 1.5rem; }
+.menu-lateral .logo b { color: #B5CC7A; }
+.menu-lateral nav { display: flex; flex-direction: column; gap: .2rem; overflow-y: auto; }
+.menu-lateral nav a {
+  display: flex;
+  align-items: center;
+  gap: .7rem;
+  padding: .6rem .75rem;
+  border-radius: var(--rayon-petit);
+  color: #E8E6DF;
+  text-decoration: none;
+  font-weight: 500;
+  font-size: .95rem;
+  transition: background var(--transition);
+}
+.menu-lateral nav a svg { width: 19px; height: 19px; flex-shrink: 0; }
+.menu-lateral nav a:hover { background: rgba(255, 255, 255, .08); }
+.menu-lateral nav a[aria-current="page"] { background: var(--olive); color: #fff; }
+.menu-lateral .profil-menu { margin-top: auto; padding: .9rem .4rem 0; border-top: 1px solid rgba(255, 255, 255, .12); font-size: .85rem; }
+.voile { position: fixed; inset: 0; background: rgba(0, 0, 0, .35); z-index: 940; }
+
+/* ---------- Barre du haut ---------- */
+.barre-haut {
+  position: sticky;
+  top: 0;
+  z-index: 800;
+  display: flex;
+  align-items: center;
+  gap: .75rem;
+  height: 64px;
+  padding: 0 1rem;
+  background: var(--blanc);
+  box-shadow: 0 1px 0 var(--bordure);
+}
+.barre-haut h1 { font-size: 1.15rem; margin: 0; flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.bouton-icone {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  border: 0;
+  background: transparent;
+  color: var(--anthracite);
+  cursor: pointer;
+  text-decoration: none;
+  transition: background var(--transition);
+}
+.bouton-icone:hover { background: var(--olive-clair); }
+.pastille-compteur {
+  position: absolute;
+  top: 4px;
+  right: 2px;
+  min-width: 19px;
+  height: 19px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: var(--erreur);
+  color: #fff;
+  font-size: .72rem;
+  font-weight: 700;
+  display: grid;
+  place-items: center;
+}
+.profil-utilisateur { display: none; text-align: right; line-height: 1.2; font-size: .85rem; }
+.profil-utilisateur span { color: var(--gris); font-size: .78rem; }
+
+/* ---------- Contenu ---------- */
+.contenu { padding: 1.25rem 1rem 6rem; max-width: 1200px; }
+.entete-vue { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .75rem; margin-bottom: 1.25rem; }
+.entete-vue p { color: var(--gris); margin: 0; }
+.pile { display: grid; gap: 1.25rem; }
+.grille-2 { display: grid; gap: 1.25rem; grid-template-columns: 1fr; }
+
+/* Tuiles de chiffres clés */
+.tuiles { display: grid; gap: 1rem; grid-template-columns: repeat(2, 1fr); }
+.tuile { background: var(--blanc); border-radius: var(--rayon); box-shadow: var(--ombre); padding: 1rem 1.1rem; }
+.tuile .valeur { font-size: 1.7rem; font-weight: 800; color: var(--olive); line-height: 1.1; }
+.tuile .libelle { font-size: .85rem; color: var(--gris); }
+
+/* Tableaux de données */
+.tableau-conteneur { overflow-x: auto; background: var(--blanc); border-radius: var(--rayon); box-shadow: var(--ombre); }
+.tableau { width: 100%; border-collapse: collapse; font-size: .92rem; }
+.tableau th, .tableau td { padding: .7rem .85rem; text-align: left; border-bottom: 1px solid var(--bordure); vertical-align: middle; }
+.tableau th { background: var(--olive-clair); color: var(--olive-fonce); font-weight: 600; white-space: nowrap; }
+.tableau tr:last-child td { border-bottom: 0; }
+.tableau tr.prioritaire td:first-child { box-shadow: inset 4px 0 0 var(--erreur); }
+.tableau .actions { display: flex; flex-wrap: wrap; gap: .4rem; }
+
+/* Listes de cartes (affichage téléphone confortable) */
+.liste-cartes { display: grid; gap: .9rem; }
+.element-liste { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .5rem .9rem; align-items: center; }
+.element-liste h3 { margin: 0; }
+.element-liste .details { font-size: .88rem; color: var(--gris); display: flex; flex-wrap: wrap; gap: .25rem .9rem; }
+
+/* Petite carte Leaflet dans un formulaire */
+.carte-formulaire { height: 260px; border-radius: var(--rayon-petit); overflow: hidden; border: 1.5px solid var(--bordure); z-index: 0; }
+
+/* Barre de progression (avancement) */
+.progression { height: 10px; background: #ECECEC; border-radius: 999px; overflow: hidden; }
+.progression > div { height: 100%; background: linear-gradient(90deg, var(--feuille), var(--olive)); border-radius: 999px; transition: width .4s ease; }
+
+/* Onglets */
+.onglets { display: flex; gap: .4rem; flex-wrap: wrap; margin-bottom: 1rem; }
+.onglets button { font: inherit; font-weight: 600; border: 0; border-radius: 999px; padding: .45rem .95rem; background: var(--blanc); color: var(--gris); box-shadow: var(--ombre); cursor: pointer; }
+.onglets button[aria-selected="true"] { background: var(--olive); color: #fff; }
+
+/* Fenêtre (formulaire ou confirmation) */
+dialog.fenetre {
+  border: 0;
+  border-radius: var(--rayon);
+  box-shadow: var(--ombre-forte);
+  padding: 1.5rem;
+  width: min(560px, calc(100vw - 24px));
+  max-height: calc(100vh - 32px);
+  color: var(--anthracite);
+}
+dialog.fenetre::backdrop { background: rgba(46, 49, 53, .45); }
+dialog.fenetre h2 { color: var(--olive); font-size: 1.25rem; }
+
+.vide { text-align: center; color: var(--gris); padding: 2rem 1rem; }
+.vide svg { width: 40px; height: 40px; color: var(--feuille); margin-bottom: .5rem; }
+
+/* ---------- Visite guidée ---------- */
+/* « position: relative » seulement pour un élément non positionné : un élément « fixed »
+   (le bouton d'aide) doit rester à sa place, sinon il sort de l'écran avec sa bulle. */
+.visite-cible.visite-statique { position: relative; }
+.visite-cible { z-index: 1001 !important; box-shadow: 0 0 0 4px var(--dore), 0 0 0 9999px rgba(46, 49, 53, .55) !important; border-radius: var(--rayon-petit); }
+.bulle-visite {
+  position: fixed;
+  z-index: 1002;
+  width: min(320px, calc(100vw - 24px));
+  background: var(--blanc);
+  border-radius: var(--rayon);
+  box-shadow: var(--ombre-forte);
+  padding: 1rem 1.1rem;
+  animation: apparition .25s ease-out;
+}
+.bulle-visite h3 { color: var(--olive); font-size: 1rem; }
+.bulle-visite p { font-size: .92rem; margin: 0 0 .9rem; }
+.bulle-visite .pied-bulle { display: flex; align-items: center; justify-content: space-between; gap: .5rem; }
+.bulle-visite .etape { font-size: .8rem; color: var(--gris); }
+
+/* =====================================================================
+   Écrans larges : le menu latéral est toujours visible
+   ===================================================================== */
+@media (min-width: 640px) {
+  .tuiles { grid-template-columns: repeat(4, 1fr); }
+}
+@media (min-width: 1000px) {
+  .menu-lateral { transform: none; }
+  .voile, .barre-haut .burger-espace { display: none; }
+  .zone-principale { margin-left: 260px; }
+  .contenu { padding: 1.75rem 2rem 6rem; }
+  .profil-utilisateur { display: block; }
+  .grille-2 { grid-template-columns: 1fr 1fr; }
+}
+
+/* ---------- Impression : seule la fenêtre ouverte (ex. bon de réception) est imprimée ---------- */
+@media print {
+  body > *:not(dialog[open]) { display: none !important; }
+  dialog[open] { position: static; box-shadow: none; width: 100%; max-height: none; }
+  dialog[open] .ligne-boutons { display: none; }
+}

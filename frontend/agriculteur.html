@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<!-- Espace Agriculteur (espace privé, profil Agriculteur)
+     Classes frontière : FormulaireDeclarationRecolte, gestion des vergers, signalements
+     La page est volontairement presque vide : js/espace.js construit le menu et les écrans. -->
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Espace Agriculteur — OliveConnect</title>
+  <link rel="icon" href="img/logo.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+  <link rel="stylesheet" href="css/charte.css">
+  <link rel="stylesheet" href="css/composants.css">
+  <link rel="stylesheet" href="css/pages.css">
+  <link rel="stylesheet" href="css/espace.css">
+</head>
+<body class="espace">
+  <noscript>OliveConnect a besoin de JavaScript pour afficher votre espace.</noscript>
+
+  <!-- Ordre important : chaque fichier utilise ce que les précédents ont défini -->
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <script src="js/commun.js"></script>
+  <script src="js/donnees-factices.js"></script>
+  <script src="js/magasin.js"></script>
+  <script src="js/referentiels.js"></script>
+  <script src="js/session.js"></script>
+  <script src="js/validation.js"></script>
+  <script src="js/visite.js"></script>
+  <script src="js/espace.js"></script>
+  <script src="js/carte.js"></script>
+  <script src="js/agriculteur.js"></script>
+  <script>Espace.demarrer("Agriculteur");</script>
+</body>
+</html>
