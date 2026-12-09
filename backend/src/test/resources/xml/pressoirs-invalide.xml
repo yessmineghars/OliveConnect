@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Exemple FAUTIF : 4 erreurs volontaires -->
+<pressoirs xmlns="http://www.isims.tn/oliveconnect" dateExport="2026-12-09T10:00:00">
+  <pressoir id="1">
+    <nom>Pressoir Nord</nom><localisation>Sakiet Ezzit</localisation><capaciteDisponibleKg>18000</capaciteDisponibleKg>
+  </pressoir>
+  <!-- Erreur 1 : réception vers un pressoir 9 qui n'existe pas dans le document (keyref) -->
+  <reception id="1" tourneeRef="2" benneRef="9" pressoirRef="9" responsablePressoirRef="6">
+    <dateReception>2026-12-03T17:05:00</dateReception>
+    <poids>5350</poids>
+    <!-- Erreur 2 : catégorie inconnue -->
+    <qualite>Excellente</qualite>
+    <etatSanitaire>Sain</etatSanitaire>
+    <!-- Erreur 3 : un pourcentage ne dépasse pas 100 -->
+    <tauxImpuretes>120</tauxImpuretes>
+    <conforme>true</conforme>
+  </reception>
+  <!-- Erreur 4 : réception sans poids -->
+  <reception id="2" tourneeRef="1" benneRef="10" pressoirRef="1" responsablePressoirRef="6">
+    <dateReception>2026-12-08T17:00:00</dateReception>
+    <qualite>Première</qualite>
+    <etatSanitaire>Sain</etatSanitaire>
+    <tauxImpuretes>2</tauxImpuretes>
+    <conforme>true</conforme>
+  </reception>
+</pressoirs>

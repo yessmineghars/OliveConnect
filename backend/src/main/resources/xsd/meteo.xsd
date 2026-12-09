@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  OliveConnect — données reçues du service météo / capteurs de maturité (étape 6, paquetage « echangesxml »).
+  Acteur secondaire SIMULÉ (énoncé §4 et §8) : il envoie un document XML qu'OliveConnect valide
+  avec ce schéma AVANT de le charger dans la base (étape 9).
+
+  Contenu :
+    <prevision>      → record Java PrevisionMeteo (date, pluieMm, libelle) produit par SimulateurMeteo
+    <mesureMaturite> → met à jour Verger.niveauMaturite (pas de nouvelle classe : décision 1)
+                       vergerRef = identifiant du verger mesuré
+  xs:unique : deux prévisions ne peuvent pas porter sur le même jour.
+  (xs:unique ressemble à xs:key, mais la valeur peut manquer ; ici elle est obligatoire de toute façon.)
+-->
+<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema"
+           xmlns="http://www.isims.tn/oliveconnect"
+           xmlns:oc="http://www.isims.tn/oliveconnect"
+           targetNamespace="http://www.isims.tn/oliveconnect"
+           elementFormDefault="qualified"
+           version="1.0">
+
+  <xs:include schemaLocation="oliveconnect-types.xsd"/>
+
+  <xs:complexType name="PrevisionMeteoType">
+    <xs:sequence>
+      <xs:element name="date" type="xs:date"/>
+      <xs:element name="pluieMm" type="xs:nonNegativeInteger"/>
+      <xs:element name="libelle" type="TexteCourt"/>
+    </xs:sequence>
+  </xs:complexType>
+
+  <xs:complexType name="MesureMaturiteType">
+    <xs:sequence>
+      <xs:element name="dateMesure" type="xs:dateTime"/>
+      <xs:element name="niveauMaturite" type="NiveauMat"/>
+    </xs:sequence>
+    <xs:attribute name="vergerRef" type="Identifiant" use="required"/>
+  </xs:complexType>
+
+  <xs:element name="donneesMeteo">
+    <xs:complexType>
+      <xs:sequence>
+        <xs:element name="prevision" type="PrevisionMeteoType" minOccurs="0" maxOccurs="unbounded"/>
+        <xs:element name="mesureMaturite" type="MesureMaturiteType" minOccurs="0" maxOccurs="unbounded"/>
+      </xs:sequence>
+      <!-- Qui a produit le document et quand -->
+      <xs:attribute name="source" type="TexteCourt" use="required"/>
+      <xs:attribute name="dateEmission" type="xs:dateTime" use="required"/>
+    </xs:complexType>
+    <xs:unique name="unJourUnePrevision">
+      <xs:selector xpath="oc:prevision"/>
+      <xs:field xpath="oc:date"/>
+    </xs:unique>
+  </xs:element>
+
+</xs:schema>

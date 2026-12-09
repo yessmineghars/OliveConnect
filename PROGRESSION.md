@@ -7,8 +7,8 @@
 | 2 | Front-end : espaces des profils et formulaires | validée | 09/12/2026 | `docs/fiches/02-front-espaces-et-formulaires.md` |
 | 3 | Back-end Java : projet Spring Boot et modèle métier | validée | 09/12/2026 | `docs/fiches/03-back-modele-metier.md` |
 | 4 | Back-end Java : services métier, API REST, sécurité | validée | 09/12/2026 | `docs/fiches/04-back-services-api-securite.md` |
-| 5 | Relier le front-end et le back-end | terminée (attend « VALIDÉ ») | | `docs/fiches/05-integration-front-back.md` |
-| 6 | XML et XSD dérivés du diagramme de classes | à faire | | |
+| 5 | Relier le front-end et le back-end | validée | 09/12/2026 | `docs/fiches/05-integration-front-back.md` |
+| 6 | XML et XSD dérivés du diagramme de classes | terminée, en attente de « VALIDÉ » | | `docs/fiches/06-xml-et-xsd.md` |
 | 7 | Sérialisation, désérialisation, validation automatique | à faire | | |
 | 8 | Base de données XML native BaseX | à faire | | |
 | 9 | Interopérabilité simulée et tableau de bord | à faire | | |
@@ -31,6 +31,8 @@ Voir la section « Décisions validées » de `CLAUDE.md` (points marqués ⚠).
 
 - Étape 5 : les six espaces branchés sur l'API (`api.js`, front servi par Spring Boot sur http://localhost:8081), faux serveur supprimé (`magasin.js`, `donnees-factices.js`, `regles-metier.js`), faille corrigée (agriculteur limité à ses données), inscription A1/E2, 3 adresses ajoutées (annuaire, calendrier des ressources, indicateurs calculés par le serveur). 92 tests JUnit ; Postman 70 requêtes (140 vérifications). Tests : `tests/navigateur/etape-05.md`.
 
+- Étape 6 : 11 schémas XSD dans `backend/src/main/resources/xsd/` (types communs, vergers, récoltes, signalements, ressources avec héritage `xs:extension`, tournées avec affectations imbriquées 1..*, pressoirs, bilan de campagne avec `xs:key`/`xs:keyref`, météo et maturité, capacité d'un pressoir, rapport de rendements), 20 documents d'exemple (un valide et un fautif à 4 erreurs par schéma), 20 tests JUnit → 112 tests au total. Tableau de correspondance UML → XML dans la fiche 06. Tests : `tests/junit/etape-06.md`.
+
 ## Reste à faire
 - Exercice étape 1 (facultatif) : règle « lettres uniquement » pour nom et prénom dans `inscription.js`.
 - Inviter les coéquipiers sur GitHub (Settings → Collaborators).
@@ -44,5 +46,8 @@ Voir la section « Décisions validées » de `CLAUDE.md` (points marqués ⚠).
 - Exercice étape 5 (facultatif) : tuile « Tournées en cours » dans l'accueil du responsable de collecte (fiche 05, rubrique 8).
 - Reporter les écarts ⚠ de la fiche 05 (rubrique 5) dans les diagrammes.
 - Jour de la soutenance : vérifier la connexion internet (Leaflet, Lucide, Chart.js et les tuiles de carte viennent d'internet).
-- Étape 6 : XML et XSD dérivés du diagramme de classes.
+- Exercice étape 6 (facultatif) : élément facultatif `temperatureMax` dans `meteo.xsd` (fiche 06, rubrique 8).
+- Reporter les écarts ⚠ de la fiche 06 (rubrique 5) dans les diagrammes ; recopier le tableau UML → XML dans le rapport.
+- Étape 7 : décider si Gravite et CategorieQualite deviennent des énumérations Java ; aligner l'état sanitaire « Bon » de la réception de démonstration.
+- Proposition en attente de réponse : fichier `lancer-oliveconnect.bat` (double-clic → serveur + navigateur) à l'étape 11.
 - Étape 11 (décidé le 09/12/2026) : profil Spring « demo » pour les données de démonstration, et retrait de la liste des comptes de démo + du mot de passe affiché sur la page de connexion.

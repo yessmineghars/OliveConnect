@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Exemple FAUTIF : 4 erreurs volontaires -->
+<ressources xmlns="http://www.isims.tn/oliveconnect" dateExport="2026-12-09T10:00:00">
+  <ouvrier id="1">
+    <nom>Ali Chaabane</nom>
+    <statut>AFFECTE</statut>
+    <fonction>Cueilleur</fonction>
+    <!-- Erreur 1 : 7 chiffres au lieu de 8 -->
+    <telephone>5011122</telephone>
+  </ouvrier>
+  <!-- Erreur 2 : l'élément du fils (modele) est écrit AVANT ceux du parent Materiel -->
+  <tracteur id="6">
+    <nom>Tracteur T1</nom>
+    <statut>AFFECTE</statut>
+    <modele>New Holland TD5</modele>
+    <reference>101</reference>
+    <typeMateriel>Tracteur</typeMateriel>
+    <quantite>1</quantite>
+  </tracteur>
+  <!-- Erreur 3 : une benne sans capacité -->
+  <benne id="9">
+    <nom>Benne B1</nom>
+    <statut>AFFECTE</statut>
+    <reference>201</reference>
+    <typeMateriel>Benne</typeMateriel>
+    <quantite>1</quantite>
+  </benne>
+  <!-- Erreur 4 : indisponibilité d'une ressource 99 qui n'est pas dans le document (keyref) -->
+  <indisponibilite id="1" ressourceRef="99">
+    <dateDebut>2026-12-07</dateDebut>
+    <dateFin>2026-12-11</dateFin>
+    <motif>Absence</motif>
+  </indisponibilite>
+</ressources>

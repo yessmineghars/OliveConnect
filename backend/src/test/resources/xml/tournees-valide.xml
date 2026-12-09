@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Exemple valide : les tournées 1 et 2 des données de démonstration -->
+<tournees xmlns="http://www.isims.tn/oliveconnect" dateExport="2026-12-09T10:00:00">
+  <tournee id="1" chefEquipeRef="4" responsableCollecteRef="3" pressoirRef="1">
+    <date>2026-12-08</date>
+    <creneau>1</creneau>
+    <poidsEstimeKg>13000</poidsEstimeKg>
+    <statut>EN_COURS</statut>
+    <!-- La tournée CONTIENT ses affectations (composition) -->
+    <affectation id="1" ressourceRef="1">
+      <dateDebut>2026-12-08</dateDebut><dateFin>2026-12-08</dateFin><statut>EN_COURS</statut>
+    </affectation>
+    <affectation id="2" ressourceRef="2">
+      <dateDebut>2026-12-08</dateDebut><dateFin>2026-12-08</dateFin><statut>EN_COURS</statut>
+    </affectation>
+    <affectation id="3" ressourceRef="6">
+      <dateDebut>2026-12-08</dateDebut><dateFin>2026-12-08</dateFin><statut>EN_COURS</statut>
+    </affectation>
+    <affectation id="4" ressourceRef="9">
+      <dateDebut>2026-12-08</dateDebut><dateFin>2026-12-08</dateFin><statut>EN_COURS</statut>
+    </affectation>
+    <affectation id="5" ressourceRef="10">
+      <dateDebut>2026-12-08</dateDebut><dateFin>2026-12-08</dateFin><statut>EN_COURS</statut>
+    </affectation>
+    <suivi id="3">
+      <dateMiseAJour>2026-12-08T07:15:00</dateMiseAJour>
+      <ancienStatut>PLANIFIEE</ancienStatut>
+      <nouveauStatut>EN_COURS</nouveauStatut>
+    </suivi>
+  </tournee>
+  <tournee id="2" chefEquipeRef="4" responsableCollecteRef="3" pressoirRef="1">
+    <date>2026-12-03</date>
+    <creneau>1</creneau>
+    <poidsEstimeKg>5500</poidsEstimeKg>
+    <statut>TERMINEE</statut>
+    <affectation id="6" ressourceRef="1">
+      <dateDebut>2026-12-03</dateDebut><dateFin>2026-12-03</dateFin><statut>TERMINEE</statut>
+    </affectation>
+    <affectation id="7" ressourceRef="9">
+      <dateDebut>2026-12-03</dateDebut><dateFin>2026-12-03</dateFin><statut>TERMINEE</statut>
+    </affectation>
+    <suivi id="1">
+      <dateMiseAJour>2026-12-03T07:30:00</dateMiseAJour>
+      <ancienStatut>PLANIFIEE</ancienStatut>
+      <nouveauStatut>EN_COURS</nouveauStatut>
+    </suivi>
+    <suivi id="2">
+      <dateMiseAJour>2026-12-03T16:10:00</dateMiseAJour>
+      <ancienStatut>EN_COURS</ancienStatut>
+      <nouveauStatut>TERMINEE</nouveauStatut>
+    </suivi>
+  </tournee>
+</tournees>

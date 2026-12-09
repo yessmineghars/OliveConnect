@@ -1,0 +1,88 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  OliveConnect — schéma des tournées (étape 6, paquetage « collectes »).
+  Document d'échange / d'archivage : le planning des tournées avec leurs affectations et leur historique.
+
+  Correspondance UML → XML (diagramme 3.16, et exemple de l'énoncé « Une Tournée contient ses Affectations ») :
+    classe Tournee                     → type complexe TourneeType
+    Tournee 1 ◆— 1..* Affectation      → éléments <affectation> IMBRIQUÉS, minOccurs="1" maxOccurs="unbounded"
+                                         (une tournée sans aucune ressource affectée est refusée)
+    Tournee 1 ◆— 0..* SuiviTournee     → éléments <suivi> imbriqués (historique des statuts et étapes)
+    Affectation * — 1 Ressource        → attribut ressourceRef
+    ChefEquipe 1 — 0..* Tournee        → attribut chefEquipeRef
+    ResponsableCollecte 1 — 0..* Tournee → attribut responsableCollecteRef
+    ⚠ Tournee * — 1 Pressoir (destination, décision 5) → attribut pressoirRef
+    enum StatutTournee, StatutAffectation → types simples énumérés
+-->
+<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema"
+           xmlns="http://www.isims.tn/oliveconnect"
+           xmlns:oc="http://www.isims.tn/oliveconnect"
+           targetNamespace="http://www.isims.tn/oliveconnect"
+           elementFormDefault="qualified"
+           version="1.0">
+
+  <xs:include schemaLocation="oliveconnect-types.xsd"/>
+
+  <!-- Classe Affectation : une ressource réservée pour la tournée -->
+  <xs:complexType name="AffectationType">
+    <xs:sequence>
+      <xs:element name="dateDebut" type="xs:date"/>
+      <xs:element name="dateFin" type="xs:date"/>
+      <xs:element name="statut" type="StatutAffectation"/>
+    </xs:sequence>
+    <xs:attribute name="id" type="Identifiant" use="required"/>
+    <xs:attribute name="ressourceRef" type="Identifiant" use="required"/>
+    <!-- Pas de tourneeRef : l'affectation est rangée DANS sa tournée -->
+  </xs:complexType>
+
+  <!-- Classe SuiviTournee : une ligne de l'historique -->
+  <xs:complexType name="SuiviTourneeType">
+    <xs:sequence>
+      <xs:element name="dateMiseAJour" type="xs:dateTime"/>
+      <xs:element name="ancienStatut" type="StatutTournee"/>
+      <xs:element name="nouveauStatut" type="StatutTournee"/>
+      <!-- ⚠ ajouté à l'étape 2 : étape franchie (« Départ vers le pressoir »…) -->
+      <xs:element name="etape" type="TexteCourt" minOccurs="0"/>
+    </xs:sequence>
+    <!-- idSuivi dans le diagramme -->
+    <xs:attribute name="id" type="Identifiant" use="required"/>
+  </xs:complexType>
+
+  <!-- Classe Tournee -->
+  <xs:complexType name="TourneeType">
+    <xs:sequence>
+      <xs:element name="date" type="xs:date"/>
+      <xs:element name="creneau" type="Creneau"/>
+      <xs:element name="poidsEstimeKg" type="Kilogrammes"/>
+      <xs:element name="statut" type="StatutTournee"/>
+      <!-- ⚠ ajouté à l'étape 2 -->
+      <xs:element name="etapeCourante" type="TexteCourt" minOccurs="0"/>
+      <!-- Multiplicité 1..* de l'énoncé -->
+      <xs:element name="affectation" type="AffectationType" minOccurs="1" maxOccurs="unbounded"/>
+      <xs:element name="suivi" type="SuiviTourneeType" minOccurs="0" maxOccurs="unbounded"/>
+    </xs:sequence>
+    <xs:attribute name="id" type="Identifiant" use="required"/>
+    <xs:attribute name="chefEquipeRef" type="Identifiant" use="required"/>
+    <xs:attribute name="responsableCollecteRef" type="Identifiant" use="required"/>
+    <xs:attribute name="pressoirRef" type="Identifiant" use="required"/>
+  </xs:complexType>
+
+  <!-- Élément racine -->
+  <xs:element name="tournees">
+    <xs:complexType>
+      <xs:sequence>
+        <xs:element name="tournee" type="TourneeType" minOccurs="0" maxOccurs="unbounded"/>
+      </xs:sequence>
+      <xs:attribute name="dateExport" type="xs:dateTime" use="required"/>
+    </xs:complexType>
+    <xs:key name="cleTournee">
+      <xs:selector xpath="oc:tournee"/>
+      <xs:field xpath="@id"/>
+    </xs:key>
+    <xs:key name="cleAffectation">
+      <xs:selector xpath="oc:tournee/oc:affectation"/>
+      <xs:field xpath="@id"/>
+    </xs:key>
+  </xs:element>
+
+</xs:schema>

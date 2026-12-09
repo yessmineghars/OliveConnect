@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  OliveConnect — rapport des rendements (étape 6, paquetage « performances »).
+  Exemple cité par l'énoncé (§2.4) : « génération automatique de rapports XML (ex. : rendements par verger) ».
+  Il reprend le calcul du tableau de bord (record Java Indicateurs, GestionnaireIndicateurs) :
+    <synthese> → totalRecolteKg, rendementMoyenKgHa, delaiMoyenJours, remplissageMoyen, realisation
+                 (les moyennes sont facultatives : elles n'existent pas tant qu'aucune récolte n'est faite)
+    <verger>   → Indicateurs.Rendement (un verger déjà récolté)
+    <zone>     → Indicateurs.Zone (kilos récoltés par localisation)
+-->
+<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema"
+           xmlns="http://www.isims.tn/oliveconnect"
+           xmlns:oc="http://www.isims.tn/oliveconnect"
+           targetNamespace="http://www.isims.tn/oliveconnect"
+           elementFormDefault="qualified"
+           version="1.0">
+
+  <xs:include schemaLocation="oliveconnect-types.xsd"/>
+
+  <xs:complexType name="SyntheseType">
+    <xs:sequence>
+      <xs:element name="totalRecolteKg" type="Kilogrammes"/>
+      <xs:element name="rendementMoyenKgHa" type="Kilogrammes" minOccurs="0"/>
+      <xs:element name="delaiMoyenJours" type="xs:decimal" minOccurs="0"/>
+      <xs:element name="remplissageMoyen" type="Taux" minOccurs="0"/>
+      <xs:element name="realisation" type="Taux" minOccurs="0"/>
+    </xs:sequence>
+  </xs:complexType>
+
+  <xs:complexType name="RendementVergerType">
+    <xs:sequence>
+      <xs:element name="nom" type="TexteCourt"/>
+      <xs:element name="recolteKg" type="Kilogrammes"/>
+      <xs:element name="surfaceHa" type="Hectares"/>
+      <xs:element name="kgHa" type="Kilogrammes"/>
+    </xs:sequence>
+  </xs:complexType>
+
+  <xs:complexType name="ZoneType">
+    <xs:sequence>
+      <xs:element name="zone" type="TexteCourt"/>
+      <xs:element name="kg" type="Kilogrammes"/>
+    </xs:sequence>
+  </xs:complexType>
+
+  <xs:element name="rapportRendements">
+    <xs:complexType>
+      <xs:sequence>
+        <xs:element name="synthese" type="SyntheseType"/>
+        <xs:element name="verger" type="RendementVergerType" minOccurs="0" maxOccurs="unbounded"/>
+        <xs:element name="zone" type="ZoneType" minOccurs="0" maxOccurs="unbounded"/>
+      </xs:sequence>
+      <xs:attribute name="campagne" type="Campagne" use="required"/>
+      <xs:attribute name="dateGeneration" type="xs:dateTime" use="required"/>
+    </xs:complexType>
+  </xs:element>
+
+</xs:schema>

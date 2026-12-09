@@ -1,0 +1,107 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  OliveConnect — bilan d'une campagne de récolte (étape 6, paquetage « echangesxml »).
+  Exemple cité par l'énoncé (§2.4) : « exportation des données métier vers un fichier XML
+  d'échange ou d'archivage (ex. : bilan d'une campagne de récolte) ».
+
+  Ce document rassemble TOUS les objets d'une campagne. Comme ils sont dans le même document,
+  le schéma peut vérifier que chaque référence pointe vers un objet qui existe vraiment :
+    xs:key    = « cet identifiant est unique » (comme une clé primaire)
+    xs:keyref = « cette référence doit correspondre à une clé » (comme une clé étrangère)
+  Associations UML vérifiées :
+    Recolte → Verger, Recolte → Tournee, Tournee → Pressoir, Affectation → Ressource,
+    ReceptionOlives → Tournee, ReceptionOlives → Pressoir, ReceptionOlives → Benne
+  Les types complexes viennent des autres schémas (xs:include) : aucune définition n'est recopiée.
+  Les utilisateurs (agriculteurs, chefs…) ne sont pas exportés : leurs références ne sont pas contrôlées ici.
+-->
+<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema"
+           xmlns="http://www.isims.tn/oliveconnect"
+           xmlns:oc="http://www.isims.tn/oliveconnect"
+           targetNamespace="http://www.isims.tn/oliveconnect"
+           elementFormDefault="qualified"
+           version="1.0">
+
+  <xs:include schemaLocation="vergers.xsd"/>
+  <xs:include schemaLocation="ressources.xsd"/>
+  <xs:include schemaLocation="pressoirs.xsd"/>
+  <xs:include schemaLocation="tournees.xsd"/>
+  <xs:include schemaLocation="recoltes.xsd"/>
+
+  <xs:element name="bilanCampagne">
+    <xs:complexType>
+      <xs:sequence>
+        <xs:element name="verger" type="VergerType" minOccurs="0" maxOccurs="unbounded"/>
+        <xs:group ref="UneRessource" minOccurs="0" maxOccurs="unbounded"/>
+        <xs:element name="pressoir" type="PressoirType" minOccurs="0" maxOccurs="unbounded"/>
+        <xs:element name="tournee" type="TourneeType" minOccurs="0" maxOccurs="unbounded"/>
+        <xs:element name="recolte" type="RecolteType" minOccurs="0" maxOccurs="unbounded"/>
+        <xs:element name="reception" type="ReceptionOlivesType" minOccurs="0" maxOccurs="unbounded"/>
+      </xs:sequence>
+      <xs:attribute name="campagne" type="Campagne" use="required"/>
+      <xs:attribute name="dateExport" type="xs:dateTime" use="required"/>
+    </xs:complexType>
+
+    <!-- ===== Clés (les noms sont préfixés « bilan » : ceux des autres schémas sont déjà pris) ===== -->
+    <xs:key name="bilanCleVerger">
+      <xs:selector xpath="oc:verger"/>
+      <xs:field xpath="@id"/>
+    </xs:key>
+    <xs:key name="bilanCleRessource">
+      <xs:selector xpath="oc:ouvrier | oc:materiel | oc:tracteur | oc:benne"/>
+      <xs:field xpath="@id"/>
+    </xs:key>
+    <!-- Clé réservée aux bennes : une réception doit viser une BENNE, pas un tracteur ni un ouvrier -->
+    <xs:key name="bilanCleBenne">
+      <xs:selector xpath="oc:benne"/>
+      <xs:field xpath="@id"/>
+    </xs:key>
+    <xs:key name="bilanClePressoir">
+      <xs:selector xpath="oc:pressoir"/>
+      <xs:field xpath="@id"/>
+    </xs:key>
+    <xs:key name="bilanCleTournee">
+      <xs:selector xpath="oc:tournee"/>
+      <xs:field xpath="@id"/>
+    </xs:key>
+    <xs:key name="bilanCleRecolte">
+      <xs:selector xpath="oc:recolte"/>
+      <xs:field xpath="@id"/>
+    </xs:key>
+    <xs:key name="bilanCleReception">
+      <xs:selector xpath="oc:reception"/>
+      <xs:field xpath="@id"/>
+    </xs:key>
+
+    <!-- ===== Références (associations UML) ===== -->
+    <xs:keyref name="bilanRefRecolteVerger" refer="bilanCleVerger">
+      <xs:selector xpath="oc:recolte"/>
+      <xs:field xpath="@vergerRef"/>
+    </xs:keyref>
+    <!-- tourneeRef est facultatif : une récolte sans tournée n'est simplement pas contrôlée -->
+    <xs:keyref name="bilanRefRecolteTournee" refer="bilanCleTournee">
+      <xs:selector xpath="oc:recolte"/>
+      <xs:field xpath="@tourneeRef"/>
+    </xs:keyref>
+    <xs:keyref name="bilanRefTourneePressoir" refer="bilanClePressoir">
+      <xs:selector xpath="oc:tournee"/>
+      <xs:field xpath="@pressoirRef"/>
+    </xs:keyref>
+    <xs:keyref name="bilanRefAffectationRessource" refer="bilanCleRessource">
+      <xs:selector xpath="oc:tournee/oc:affectation"/>
+      <xs:field xpath="@ressourceRef"/>
+    </xs:keyref>
+    <xs:keyref name="bilanRefReceptionTournee" refer="bilanCleTournee">
+      <xs:selector xpath="oc:reception"/>
+      <xs:field xpath="@tourneeRef"/>
+    </xs:keyref>
+    <xs:keyref name="bilanRefReceptionPressoir" refer="bilanClePressoir">
+      <xs:selector xpath="oc:reception"/>
+      <xs:field xpath="@pressoirRef"/>
+    </xs:keyref>
+    <xs:keyref name="bilanRefReceptionBenne" refer="bilanCleBenne">
+      <xs:selector xpath="oc:reception"/>
+      <xs:field xpath="@benneRef"/>
+    </xs:keyref>
+  </xs:element>
+
+</xs:schema>

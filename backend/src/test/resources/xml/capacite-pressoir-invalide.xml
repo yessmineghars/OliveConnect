@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Exemple FAUTIF : 4 erreurs volontaires.
+     Erreur 1 : pressoirRef absent. Erreur 2 : date d'émission écrite « hier ». -->
+<capacitePressoir xmlns="http://www.isims.tn/oliveconnect" dateEmission="hier">
+  <!-- Erreur 3 : capacité négative -->
+  <capaciteDisponibleKg>-500</capaciteDisponibleKg>
+  <!-- Erreur 4 : élément que le schéma ne connaît pas -->
+  <capaciteMax>30000</capaciteMax>
+</capacitePressoir>

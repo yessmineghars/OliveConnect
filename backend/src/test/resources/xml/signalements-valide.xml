@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Exemple valide : les alertes 1 et 2 des données de démonstration -->
+<signalements xmlns="http://www.isims.tn/oliveconnect" dateExport="2026-12-09T10:00:00">
+  <!-- Alerte nouvelle : pas de responsable, pas d'historique -->
+  <signalement id="1" vergerRef="5" agriculteurRef="2">
+    <dateSignalement>2026-12-08T08:20:00</dateSignalement>
+    <type>Maturité optimale</type>
+    <description>Les olives noircissent rapidement, risque de surmaturité.</description>
+    <gravite>Élevée</gravite>
+    <statut>NOUVELLE</statut>
+    <latitude>34.736</latitude>
+    <longitude>10.101</longitude>
+  </signalement>
+  <!-- Alerte prise en charge par l'utilisateur 3 : un suivi imbriqué -->
+  <signalement id="2" vergerRef="13" agriculteurRef="1" responsableRef="3">
+    <dateSignalement>2026-12-06T17:45:00</dateSignalement>
+    <type>Ravageurs</type>
+    <description>Présence de mouche de l'olive sur la parcelle est.</description>
+    <gravite>Moyenne</gravite>
+    <statut>EN_COURS</statut>
+    <latitude>34.761</latitude>
+    <longitude>10.561</longitude>
+    <suivi id="1">
+      <date>2026-12-07T09:00:00</date>
+      <commentaire>Pris en charge, visite prévue.</commentaire>
+      <nouveauStatut>EN_COURS</nouveauStatut>
+    </suivi>
+  </signalement>
+</signalements>

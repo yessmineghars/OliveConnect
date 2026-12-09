@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Exemple valide : 5 jours de prévisions (valeurs du SimulateurMeteo) et 2 mesures de maturité -->
+<donneesMeteo xmlns="http://www.isims.tn/oliveconnect" source="Service météo simulé" dateEmission="2026-12-09T06:00:00">
+  <prevision><date>2026-12-09</date><pluieMm>0</pluieMm><libelle>Temps sec</libelle></prevision>
+  <prevision><date>2026-12-10</date><pluieMm>0</pluieMm><libelle>Temps sec</libelle></prevision>
+  <prevision><date>2026-12-11</date><pluieMm>0</pluieMm><libelle>Temps sec</libelle></prevision>
+  <prevision><date>2026-12-12</date><pluieMm>0</pluieMm><libelle>Temps sec</libelle></prevision>
+  <prevision><date>2026-12-13</date><pluieMm>12</pluieMm><libelle>Pluie prévue (12 mm)</libelle></prevision>
+  <mesureMaturite vergerRef="2"><dateMesure>2026-12-09T05:30:00</dateMesure><niveauMaturite>MATURE</niveauMaturite></mesureMaturite>
+  <mesureMaturite vergerRef="3"><dateMesure>2026-12-09T05:30:00</dateMesure><niveauMaturite>EN_MATURATION</niveauMaturite></mesureMaturite>
+</donneesMeteo>

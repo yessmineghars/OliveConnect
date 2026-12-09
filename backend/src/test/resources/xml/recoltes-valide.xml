@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Exemple valide : récoltes 1, 2 et 3 des données de démonstration -->
+<recoltes xmlns="http://www.isims.tn/oliveconnect" dateExport="2026-12-09T10:00:00">
+  <!-- Récolte en attente : pas de tournée, pas de quantité récoltée -->
+  <recolte id="1" vergerRef="1" agriculteurRef="1">
+    <type>NORMALE</type>
+    <variete>Chemlali</variete>
+    <quantiteEstimee>3000</quantiteEstimee>
+    <dateSouhaitee>2026-12-12</dateSouhaitee>
+    <prioritaire>false</prioritaire>
+    <avancement>0</avancement>
+    <statut>EN_ATTENTE</statut>
+    <dateDeclaration>2026-12-07T00:00:00</dateDeclaration>
+    <!-- Une demande de modification rangée dans sa récolte -->
+    <demandeModification id="1">
+      <type>MODIFICATION</type>
+      <motif>Les olives mûrissent plus vite que prévu.</motif>
+      <nouvelleDate>2026-12-11</nouvelleDate>
+      <statut>EN_ATTENTE</statut>
+      <dateDemande>2026-12-08T18:30:00</dateDemande>
+    </demandeModification>
+  </recolte>
+  <!-- Récolte urgente : motifUrgence présent -->
+  <recolte id="2" vergerRef="5" agriculteurRef="2">
+    <type>URGENTE</type>
+    <variete>Chemlali</variete>
+    <quantiteEstimee>9000</quantiteEstimee>
+    <dateSouhaitee>2026-12-10</dateSouhaitee>
+    <motifUrgence>Maturité avancée</motifUrgence>
+    <prioritaire>true</prioritaire>
+    <avancement>0</avancement>
+    <statut>EN_ATTENTE</statut>
+    <dateDeclaration>2026-12-08T00:00:00</dateDeclaration>
+  </recolte>
+  <!-- Récolte en cours : dans la tournée 1 -->
+  <recolte id="3" vergerRef="4" agriculteurRef="1" tourneeRef="1">
+    <type>NORMALE</type>
+    <variete>Chemlali</variete>
+    <quantiteEstimee>6000</quantiteEstimee>
+    <quantiteRecoltee>2500</quantiteRecoltee>
+    <dateSouhaitee>2026-12-08</dateSouhaitee>
+    <prioritaire>false</prioritaire>
+    <avancement>40</avancement>
+    <statut>EN_COURS</statut>
+    <dateDeclaration>2026-12-01T00:00:00</dateDeclaration>
+    <dateDecision>2026-12-04T09:00:00</dateDecision>
+  </recolte>
+</recoltes>

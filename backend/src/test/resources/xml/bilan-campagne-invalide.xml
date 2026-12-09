@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Exemple FAUTIF : chaque objet est correct TOUT SEUL, mais 4 références pointent dans le vide
+     ou vers le mauvais type d'objet. Seuls xs:key / xs:keyref peuvent le voir. -->
+<bilanCampagne xmlns="http://www.isims.tn/oliveconnect" campagne="2026-2027" dateExport="2026-12-09T10:00:00">
+  <verger id="4" agriculteurRef="1">
+    <nom>Verger Agareb 1</nom><localisation>Agareb</localisation><latitude>34.742</latitude><longitude>10.528</longitude>
+    <surface>12.0</surface><nombreArbres>1200</nombreArbres><variete>Chemlali</variete>
+    <niveauMaturite>MATURE</niveauMaturite><statut>PARTIELLEMENT_RECOLTE</statut>
+  </verger>
+  <tracteur id="6"><nom>Tracteur T1</nom><statut>AFFECTE</statut>
+    <reference>101</reference><typeMateriel>Tracteur</typeMateriel><quantite>1</quantite><modele>New Holland TD5</modele></tracteur>
+  <benne id="9"><nom>Benne B1</nom><statut>AFFECTE</statut>
+    <reference>201</reference><typeMateriel>Benne</typeMateriel><quantite>1</quantite><capaciteKg>7000</capaciteKg></benne>
+  <pressoir id="1"><nom>Pressoir Nord</nom><localisation>Sakiet Ezzit</localisation><capaciteDisponibleKg>18000</capaciteDisponibleKg></pressoir>
+  <!-- Erreur 1 : pressoir 2 absent du bilan -->
+  <tournee id="1" chefEquipeRef="4" responsableCollecteRef="3" pressoirRef="2">
+    <date>2026-12-08</date><creneau>1</creneau><poidsEstimeKg>13000</poidsEstimeKg><statut>EN_COURS</statut>
+    <!-- Erreur 2 : ressource 77 absente du bilan -->
+    <affectation id="1" ressourceRef="77">
+      <dateDebut>2026-12-08</dateDebut><dateFin>2026-12-08</dateFin><statut>EN_COURS</statut>
+    </affectation>
+  </tournee>
+  <!-- Erreur 3 : verger 99 absent du bilan -->
+  <recolte id="3" vergerRef="99" agriculteurRef="1" tourneeRef="1">
+    <type>NORMALE</type><variete>Chemlali</variete><quantiteEstimee>6000</quantiteEstimee>
+    <dateSouhaitee>2026-12-08</dateSouhaitee><prioritaire>false</prioritaire>
+    <avancement>40</avancement><statut>EN_COURS</statut><dateDeclaration>2026-12-01T00:00:00</dateDeclaration>
+  </recolte>
+  <!-- Erreur 4 : benneRef="6" désigne un TRACTEUR, pas une benne -->
+  <reception id="1" tourneeRef="1" benneRef="6" pressoirRef="1" responsablePressoirRef="6">
+    <dateReception>2026-12-08T17:05:00</dateReception><poids>5350</poids><qualite>Extra</qualite>
+    <etatSanitaire>Sain</etatSanitaire><tauxImpuretes>1</tauxImpuretes><conforme>true</conforme>
+  </reception>
+</bilanCampagne>

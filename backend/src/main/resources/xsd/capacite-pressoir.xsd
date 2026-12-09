@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  OliveConnect — capacité envoyée par le système d'un pressoir (étape 6, paquetage « echangesxml »).
+  Acteur secondaire SIMULÉ (énoncé §4 et §2.4 « capacité d'un pressoir ») : le pressoir annonce combien
+  de kilos il peut encore traiter. Après validation, OliveConnect met à jour Pressoir.capaciteDisponibleKg.
+-->
+<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema"
+           xmlns="http://www.isims.tn/oliveconnect"
+           xmlns:oc="http://www.isims.tn/oliveconnect"
+           targetNamespace="http://www.isims.tn/oliveconnect"
+           elementFormDefault="qualified"
+           version="1.0">
+
+  <xs:include schemaLocation="oliveconnect-types.xsd"/>
+
+  <xs:element name="capacitePressoir">
+    <xs:complexType>
+      <xs:sequence>
+        <xs:element name="capaciteDisponibleKg" type="Kilogrammes"/>
+        <xs:element name="commentaire" type="TexteLong" minOccurs="0"/>
+      </xs:sequence>
+      <!-- Le pressoir concerné (Pressoir.id) -->
+      <xs:attribute name="pressoirRef" type="Identifiant" use="required"/>
+      <xs:attribute name="dateEmission" type="xs:dateTime" use="required"/>
+    </xs:complexType>
+  </xs:element>
+
+</xs:schema>

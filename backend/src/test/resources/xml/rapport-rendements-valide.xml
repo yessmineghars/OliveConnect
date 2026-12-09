@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Exemple valide : les chiffres du tableau de bord avec les données de démonstration -->
+<rapportRendements xmlns="http://www.isims.tn/oliveconnect" campagne="2026-2027" dateGeneration="2026-12-09T10:00:00">
+  <synthese>
+    <totalRecolteKg>10900</totalRecolteKg>
+    <rendementMoyenKgHa>307</rendementMoyenKgHa>
+    <delaiMoyenJours>6</delaiMoyenJours>
+    <remplissageMoyen>76</remplissageMoyen>
+    <realisation>98</realisation>
+  </synthese>
+  <verger><nom>Verger Sakiet Eddaier</nom><recolteKg>2100</recolteKg><surfaceHa>3.0</surfaceHa><kgHa>700</kgHa></verger>
+  <verger><nom>Verger Jebiniana 3</nom><recolteKg>3300</recolteKg><surfaceHa>5.5</surfaceHa><kgHa>600</kgHa></verger>
+  <verger><nom>Verger Agareb 1</nom><recolteKg>2500</recolteKg><surfaceHa>12.0</surfaceHa><kgHa>208</kgHa></verger>
+  <verger><nom>Verger El Hencha 1</nom><recolteKg>3000</recolteKg><surfaceHa>15.0</surfaceHa><kgHa>200</kgHa></verger>
+  <zone><zone>Jebiniana</zone><kg>3300</kg></zone>
+  <zone><zone>El Hencha</zone><kg>3000</kg></zone>
+  <zone><zone>Agareb</zone><kg>2500</kg></zone>
+  <zone><zone>Sakiet Eddaier</zone><kg>2100</kg></zone>
+</rapportRendements>

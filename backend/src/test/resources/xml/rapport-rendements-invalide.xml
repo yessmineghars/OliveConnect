@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Exemple FAUTIF : 4 erreurs volontaires. Erreur 1 : campagne « 2026 » au lieu de « 2026-2027 » -->
+<rapportRendements xmlns="http://www.isims.tn/oliveconnect" campagne="2026" dateGeneration="2026-12-09T10:00:00">
+  <!-- Erreur 2 : synthèse sans le total récolté (obligatoire) -->
+  <synthese>
+    <rendementMoyenKgHa>307</rendementMoyenKgHa>
+  </synthese>
+  <!-- Erreur 3 : rendement écrit en lettres -->
+  <verger><nom>Verger Sakiet Eddaier</nom><recolteKg>2100</recolteKg><surfaceHa>3.0</surfaceHa><kgHa>beaucoup</kgHa></verger>
+  <!-- Erreur 4 : surface nulle (Hectares > 0) -->
+  <verger><nom>Verger Fantôme</nom><recolteKg>100</recolteKg><surfaceHa>0</surfaceHa><kgHa>0</kgHa></verger>
+</rapportRendements>

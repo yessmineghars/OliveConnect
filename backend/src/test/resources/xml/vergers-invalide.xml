@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Exemple INVALIDE exprès : chaque verger contient UNE erreur que le schéma doit détecter -->
+<vergers xmlns="http://www.isims.tn/oliveconnect" dateExport="2026-12-09T10:00:00">
+  <!-- Erreur 1 : superficie négative (Hectares : minExclusive 0) -->
+  <verger id="1" agriculteurRef="1">
+    <nom>Verger Sakiet Ezzit 1</nom>
+    <localisation>Sakiet Ezzit</localisation>
+    <latitude>34.805</latitude>
+    <longitude>10.765</longitude>
+    <surface>-4.5</surface>
+    <nombreArbres>450</nombreArbres>
+    <variete>Chemlali</variete>
+    <niveauMaturite>MATURE</niveauMaturite>
+    <statut>NON_RECOLTE</statut>
+  </verger>
+  <!-- Erreur 2 : niveau de maturité inconnu (énumération NiveauMat) -->
+  <verger id="2" agriculteurRef="2">
+    <nom>Verger El Ain 2</nom>
+    <localisation>El Ain</localisation>
+    <latitude>34.770</latitude>
+    <longitude>10.705</longitude>
+    <surface>2.0</surface>
+    <nombreArbres>200</nombreArbres>
+    <variete>Chemlali</variete>
+    <niveauMaturite>PRESQUE_MUR</niveauMaturite>
+    <statut>NON_RECOLTE</statut>
+  </verger>
+  <!-- Erreur 3 : même id que le premier verger (xs:key cleVerger) -->
+  <verger id="1" agriculteurRef="1">
+    <nom>Verger en double</nom>
+    <localisation>Agareb</localisation>
+    <latitude>34.740</latitude>
+    <longitude>10.530</longitude>
+    <surface>1</surface>
+    <nombreArbres>80</nombreArbres>
+    <variete>Chetoui</variete>
+    <niveauMaturite>IMMATURE</niveauMaturite>
+    <statut>NON_RECOLTE</statut>
+  </verger>
+  <!-- Erreur 4 : élément obligatoire <localisation> absent (xs:sequence) -->
+  <verger id="3" agriculteurRef="1">
+    <nom>Verger sans localisation</nom>
+    <latitude>34.700</latitude>
+    <longitude>10.600</longitude>
+    <surface>3</surface>
+    <nombreArbres>300</nombreArbres>
+    <variete>Chemlali</variete>
+    <niveauMaturite>MATURE</niveauMaturite>
+    <statut>NON_RECOLTE</statut>
+  </verger>
+</vergers>

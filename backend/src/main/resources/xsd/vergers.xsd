@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  OliveConnect — schéma des vergers (étape 6, paquetage « vergers »).
+  Document d'échange / d'archivage : la liste des vergers de la coopérative.
+
+  Correspondance UML → XML (classe Verger, diagramme 3.16) :
+    classe Verger                 → type complexe VergerType
+    attribut id                   → attribut XML id (type Identifiant)
+    autres attributs              → éléments enfants, dans l'ordre du diagramme (xs:sequence)
+    enum NiveauMat, StatutVerger  → types simples énumérés (oliveconnect-types.xsd)
+    association Agriculteur 1 — 0..* Verger
+                                  → attribut agriculteurRef : l'agriculteur n'est pas dans ce
+                                    document, on garde seulement son identifiant (comme en Java)
+    multiplicité 0..*             → minOccurs="0" maxOccurs="unbounded"
+  Unicité de l'identifiant d'un verger dans le document : xs:key.
+-->
+<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema"
+           xmlns="http://www.isims.tn/oliveconnect"
+           xmlns:oc="http://www.isims.tn/oliveconnect"
+           targetNamespace="http://www.isims.tn/oliveconnect"
+           elementFormDefault="qualified"
+           version="1.0">
+
+  <xs:include schemaLocation="oliveconnect-types.xsd"/>
+
+  <!-- Classe Verger -->
+  <xs:complexType name="VergerType">
+    <xs:sequence>
+      <xs:element name="nom" type="TexteCourt"/>
+      <xs:element name="localisation" type="TexteCourt"/>
+      <!-- ⚠ latitude/longitude ajoutées au diagramme (décision 5) -->
+      <xs:element name="latitude" type="Latitude"/>
+      <xs:element name="longitude" type="Longitude"/>
+      <xs:element name="surface" type="Hectares"/>
+      <!-- ⚠ ajouté à l'étape 2 -->
+      <xs:element name="nombreArbres" type="xs:positiveInteger"/>
+      <!-- Variété : texte libre, car la liste est gérée par l'administrateur (Parametres),
+           elle n'est donc pas figée dans le schéma -->
+      <xs:element name="variete" type="TexteCourt"/>
+      <xs:element name="niveauMaturite" type="NiveauMat"/>
+      <xs:element name="statut" type="StatutVerger"/>
+      <xs:element name="dateMiseAJour" type="xs:dateTime" minOccurs="0"/>
+    </xs:sequence>
+    <xs:attribute name="id" type="Identifiant" use="required"/>
+    <xs:attribute name="agriculteurRef" type="Identifiant" use="required"/>
+  </xs:complexType>
+
+  <!-- Élément racine : <vergers> contient 0 à n <verger> -->
+  <xs:element name="vergers">
+    <xs:complexType>
+      <xs:sequence>
+        <xs:element name="verger" type="VergerType" minOccurs="0" maxOccurs="unbounded"/>
+      </xs:sequence>
+      <!-- Date de production du document (export) -->
+      <xs:attribute name="dateExport" type="xs:dateTime" use="required"/>
+    </xs:complexType>
+    <!-- Deux vergers du document ne peuvent pas avoir le même id -->
+    <xs:key name="cleVerger">
+      <xs:selector xpath="oc:verger"/>
+      <xs:field xpath="@id"/>
+    </xs:key>
+  </xs:element>
+
+</xs:schema>

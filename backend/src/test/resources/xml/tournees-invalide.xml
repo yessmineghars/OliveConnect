@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Exemple FAUTIF : 4 erreurs volontaires -->
+<tournees xmlns="http://www.isims.tn/oliveconnect" dateExport="2026-12-09T10:00:00">
+  <!-- Erreur 1 : pressoirRef absent (une tournée a toujours un pressoir de destination) -->
+  <tournee id="1" chefEquipeRef="4" responsableCollecteRef="3">
+    <date>2026-12-08</date>
+    <!-- Erreur 2 : créneau 3 inexistant (1 = matin, 2 = après-midi) -->
+    <creneau>3</creneau>
+    <poidsEstimeKg>13000</poidsEstimeKg>
+    <statut>EN_COURS</statut>
+    <affectation id="1" ressourceRef="1">
+      <dateDebut>2026-12-08</dateDebut><dateFin>2026-12-08</dateFin><statut>EN_COURS</statut>
+    </affectation>
+    <!-- Erreur 3 : identifiant d'affectation 1 en double -->
+    <affectation id="1" ressourceRef="2">
+      <dateDebut>2026-12-08</dateDebut><dateFin>2026-12-08</dateFin><statut>EN_COURS</statut>
+    </affectation>
+  </tournee>
+  <!-- Erreur 4 : tournée SANS affectation (l'énoncé impose 1..*) -->
+  <tournee id="2" chefEquipeRef="4" responsableCollecteRef="3" pressoirRef="1">
+    <date>2026-12-15</date>
+    <creneau>2</creneau>
+    <poidsEstimeKg>4000</poidsEstimeKg>
+    <statut>PLANIFIEE</statut>
+  </tournee>
+</tournees>

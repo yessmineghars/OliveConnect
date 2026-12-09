@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Exemple valide : le Pressoir Centre annonce sa capacité restante -->
+<capacitePressoir xmlns="http://www.isims.tn/oliveconnect" pressoirRef="2" dateEmission="2026-12-09T07:00:00">
+  <capaciteDisponibleKg>22500</capaciteDisponibleKg>
+  <commentaire>Une ligne de broyage en maintenance l'après-midi.</commentaire>
+</capacitePressoir>

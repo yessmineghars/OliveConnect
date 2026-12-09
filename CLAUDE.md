@@ -82,6 +82,15 @@ E. Message final : « Étape NN terminée. Teste, lis la fiche, pose-moi tes que
 - Fin de l'étape 5 (09/12) : tous les espaces branchés ; `magasin.js`, `donnees-factices.js`, `regles-metier.js` supprimés. `espace.js` : `chargerNoms()` (annuaire + vergers → `nomUtilisateur`, `nomVerger`, `vergerConnu`) et `tenter()` (affiche le message du serveur). ⚠ Nouvelles adresses : `GET /api/annuaire` (personnel), `GET /api/ressources/calendrier`, `GET /api/indicateurs` (`performances.service.GestionnaireIndicateurs`, collecte + admin). ⚠ Matériel : boutons Panne / Réparé / Irréparable au lieu du champ « État » ; suppression seulement « Hors service ». Tests navigateur : `tests/navigateur/etape-05.md` ; les scénarios de Claude tournent sur le port 8082 (jamais sur le 8081 de l'étudiante).
 - Écart rattrapé (fiche 2.4.1) : A1 demande déjà en attente → 409 avec son numéro et sa date ; E2 e-mail ou CIN déjà liés à un compte → 409. ⚠ Pas de « Mot de passe oublié » (pas d'envoi d'e-mail, décision 8) : le message renvoie vers l'administrateur.
 
+## Décisions de l'étape 6 (09/12/2026)
+- Schémas dans `backend/src/main/resources/xsd/`, espace de noms `http://www.isims.tn/oliveconnect` (préfixe `oc` dans les XPath), `elementFormDefault="qualified"`, un fichier par paquetage + `oliveconnect-types.xsd` (types simples et énumérations) inclus par `xs:include`.
+- Règles de traduction : id et références `…Ref` en attributs ; données en éléments ; composition = imbrication (Tournee ◆ Affectation 1..*, SuiviTournee ; Signalement ◆ SuiviSignalement ; Recolte ◆ DemandeModification ⚠) ; héritage = `xs:extension` depuis `RessourceType abstract="true"` ; groupe `UneRessource` (choice) ; `xs:key`/`xs:keyref` dans le bilan (noms préfixés `bilan…`).
+- Documents : vergers, recoltes, signalements, ressources, tournees, pressoirs, bilan-campagne, meteo (`donneesMeteo` : prevision + mesureMaturite), capacite-pressoir, rapport-rendements. Utilisateurs jamais exportés.
+- ⚠ Gravite et CategorieQualite = énumérations en XSD mais String en Java ; decision = DecisionAlerte ; état sanitaire de démo « Bon » hors liste de l'écran → à trancher à l'étape 7.
+- Tests : `echangesxml/SchemasXsdTest` (valide + fautif à 4 erreurs par schéma, documents dans `src/test/resources/xml/`).
+- L'étudiante a demandé (09/12) d'enchaîner les morceaux semblables d'une étape sans arrêt intermédiaire ; garder l'arrêt de fin d'étape (« VALIDÉ »).
+- Rappel donné : redémarrer le serveur après tout changement Java ; Live Server ne suffit plus depuis l'étape 5.
+
 ## Plan des étapes
 0 Environnement et GitHub · 1 Front : charte et carte · 2 Front : espaces et formulaires · 3 Back : modèle métier · 4 Back : services, API, sécurité · 5 Intégration front/back · 6 XML et XSD · 7 Sérialisation et validation · 8 BaseX · 9 Interopérabilité et indicateurs · 10 Tests · 11 Publication et soutenance.
 Le détail et l'état de chaque étape sont dans `PROGRESSION.md`.

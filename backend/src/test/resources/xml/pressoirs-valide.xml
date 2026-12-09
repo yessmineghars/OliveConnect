@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Exemple valide : les 3 pressoirs et la réception n°1 des données de démonstration -->
+<pressoirs xmlns="http://www.isims.tn/oliveconnect" dateExport="2026-12-09T10:00:00">
+  <pressoir id="1">
+    <nom>Pressoir Nord</nom><localisation>Sakiet Ezzit</localisation><capaciteDisponibleKg>18000</capaciteDisponibleKg>
+  </pressoir>
+  <pressoir id="2">
+    <nom>Pressoir Centre</nom><localisation>El Ain</localisation><capaciteDisponibleKg>25000</capaciteDisponibleKg>
+  </pressoir>
+  <pressoir id="3">
+    <nom>Pressoir Sud</nom><localisation>Thyna</localisation><capaciteDisponibleKg>12000</capaciteDisponibleKg>
+  </pressoir>
+  <reception id="1" tourneeRef="2" benneRef="9" pressoirRef="1" responsablePressoirRef="6">
+    <dateReception>2026-12-03T17:05:00</dateReception>
+    <poids>5350</poids>
+    <qualite>Extra</qualite>
+    <etatSanitaire>Bon</etatSanitaire>
+    <tauxImpuretes>1</tauxImpuretes>
+    <conforme>true</conforme>
+  </reception>
+</pressoirs>

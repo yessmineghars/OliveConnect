@@ -1,0 +1,259 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  OliveConnect — types communs à tous les schémas (étape 6).
+  Contient les TYPES SIMPLES réutilisés partout :
+    - les énumérations du diagramme de classes (StatutRecolte, NiveauMat…)  → xs:enumeration
+    - les nombres contraints (kilogrammes, hectares, latitude…)              → xs:restriction + facettes
+  Les autres schémas l'incluent avec <xs:include>. Il n'a pas d'élément racine : il ne sert
+  qu'à définir des types (comme une « boîte à outils »).
+  Espace de noms commun à tous les documents OliveConnect : http://www.isims.tn/oliveconnect
+-->
+<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema"
+           xmlns="http://www.isims.tn/oliveconnect"
+           targetNamespace="http://www.isims.tn/oliveconnect"
+           elementFormDefault="qualified"
+           version="1.0">
+
+  <!-- ================================================================
+       Nombres et textes contraints
+       ================================================================ -->
+
+  <!-- Identifiant d'un objet métier (Long en Java) : entier strictement positif -->
+  <xs:simpleType name="Identifiant">
+    <xs:restriction base="xs:long">
+      <xs:minInclusive value="1"/>
+    </xs:restriction>
+  </xs:simpleType>
+
+  <!-- Quantité en kilogrammes : positive ou nulle, au plus 2 chiffres après la virgule -->
+  <xs:simpleType name="Kilogrammes">
+    <xs:restriction base="xs:decimal">
+      <xs:minInclusive value="0"/>
+      <xs:fractionDigits value="2"/>
+    </xs:restriction>
+  </xs:simpleType>
+
+  <!-- Superficie en hectares : strictement positive (règle E1 de « Gérer ses vergers ») -->
+  <xs:simpleType name="Hectares">
+    <xs:restriction base="xs:decimal">
+      <xs:minExclusive value="0"/>
+      <xs:fractionDigits value="2"/>
+    </xs:restriction>
+  </xs:simpleType>
+
+  <!-- Coordonnées GPS en degrés décimaux -->
+  <xs:simpleType name="Latitude">
+    <xs:restriction base="xs:decimal">
+      <xs:minInclusive value="-90"/>
+      <xs:maxInclusive value="90"/>
+    </xs:restriction>
+  </xs:simpleType>
+  <xs:simpleType name="Longitude">
+    <xs:restriction base="xs:decimal">
+      <xs:minInclusive value="-180"/>
+      <xs:maxInclusive value="180"/>
+    </xs:restriction>
+  </xs:simpleType>
+
+  <!-- Pourcentage entre 0 et 100 (avancement, taux d'impuretés…) -->
+  <xs:simpleType name="Pourcentage">
+    <xs:restriction base="xs:decimal">
+      <xs:minInclusive value="0"/>
+      <xs:maxInclusive value="100"/>
+    </xs:restriction>
+  </xs:simpleType>
+
+  <!-- Texte obligatoire : au moins un caractère visible, 200 au plus -->
+  <xs:simpleType name="TexteCourt">
+    <xs:restriction base="xs:string">
+      <xs:minLength value="1"/>
+      <xs:maxLength value="200"/>
+      <xs:pattern value=".*\S.*"/>
+    </xs:restriction>
+  </xs:simpleType>
+
+  <!-- Téléphone tunisien : 8 chiffres -->
+  <xs:simpleType name="Telephone">
+    <xs:restriction base="xs:string">
+      <xs:pattern value="[0-9]{8}"/>
+    </xs:restriction>
+  </xs:simpleType>
+
+  <!-- ================================================================
+       Énumérations du diagramme de classes (mêmes valeurs qu'en Java)
+       ================================================================ -->
+
+  <xs:simpleType name="NiveauMat">
+    <xs:restriction base="xs:string">
+      <xs:enumeration value="IMMATURE"/>
+      <xs:enumeration value="EN_MATURATION"/>
+      <xs:enumeration value="MATURE"/>
+      <xs:enumeration value="SURMATURE"/>
+    </xs:restriction>
+  </xs:simpleType>
+
+  <xs:simpleType name="StatutVerger">
+    <xs:restriction base="xs:string">
+      <xs:enumeration value="NON_RECOLTE"/>
+      <xs:enumeration value="PARTIELLEMENT_RECOLTE"/>
+      <xs:enumeration value="RECOLTE"/>
+    </xs:restriction>
+  </xs:simpleType>
+
+  <xs:simpleType name="TypeRecolte">
+    <xs:restriction base="xs:string">
+      <xs:enumeration value="NORMALE"/>
+      <xs:enumeration value="URGENTE"/>
+    </xs:restriction>
+  </xs:simpleType>
+
+  <!-- ⚠ ANNULEE ajouté au rapport (décision 4) -->
+  <xs:simpleType name="StatutRecolte">
+    <xs:restriction base="xs:string">
+      <xs:enumeration value="EN_ATTENTE"/>
+      <xs:enumeration value="VALIDEE"/>
+      <xs:enumeration value="REFUSEE"/>
+      <xs:enumeration value="PLANIFIEE"/>
+      <xs:enumeration value="EN_COURS"/>
+      <xs:enumeration value="RECOLTEE"/>
+      <xs:enumeration value="ANNULEE"/>
+    </xs:restriction>
+  </xs:simpleType>
+
+  <xs:simpleType name="StatutTournee">
+    <xs:restriction base="xs:string">
+      <xs:enumeration value="PLANIFIEE"/>
+      <xs:enumeration value="EN_COURS"/>
+      <xs:enumeration value="TERMINEE"/>
+      <xs:enumeration value="ANNULEE"/>
+    </xs:restriction>
+  </xs:simpleType>
+
+  <xs:simpleType name="StatutAffectation">
+    <xs:restriction base="xs:string">
+      <xs:enumeration value="PLANIFIEE"/>
+      <xs:enumeration value="EN_COURS"/>
+      <xs:enumeration value="TERMINEE"/>
+      <xs:enumeration value="ANNULEE"/>
+    </xs:restriction>
+  </xs:simpleType>
+
+  <xs:simpleType name="StatutRessource">
+    <xs:restriction base="xs:string">
+      <xs:enumeration value="DISPONIBLE"/>
+      <xs:enumeration value="AFFECTE"/>
+      <xs:enumeration value="INDISPONIBLE"/>
+      <xs:enumeration value="EN_MAINTENANCE"/>
+      <xs:enumeration value="HORS_SERVICE"/>
+    </xs:restriction>
+  </xs:simpleType>
+
+  <!-- ⚠ Énumération ajoutée (décision 3) -->
+  <xs:simpleType name="StatutSignalement">
+    <xs:restriction base="xs:string">
+      <xs:enumeration value="NOUVELLE"/>
+      <xs:enumeration value="EN_COURS"/>
+      <xs:enumeration value="TRAITEE"/>
+      <xs:enumeration value="REJETEE"/>
+    </xs:restriction>
+  </xs:simpleType>
+
+  <!-- ⚠ Demandes de modification / d'annulation d'une récolte (étape 2) -->
+  <xs:simpleType name="TypeDemandeModification">
+    <xs:restriction base="xs:string">
+      <xs:enumeration value="MODIFICATION"/>
+      <xs:enumeration value="ANNULATION"/>
+    </xs:restriction>
+  </xs:simpleType>
+
+  <!-- Statut d'une demande (modification, inscription) -->
+  <xs:simpleType name="StatutDemande">
+    <xs:restriction base="xs:string">
+      <xs:enumeration value="EN_ATTENTE"/>
+      <xs:enumeration value="ACCEPTEE"/>
+      <xs:enumeration value="REFUSEE"/>
+    </xs:restriction>
+  </xs:simpleType>
+
+  <!-- ⚠ Gravité d'une alerte : String en Java, mais seules ces 3 valeurs sont proposées à l'écran.
+       Le schéma est donc plus strict que le code Java (à aligner à l'étape 7). -->
+  <xs:simpleType name="Gravite">
+    <xs:restriction base="xs:string">
+      <xs:enumeration value="Faible"/>
+      <xs:enumeration value="Moyenne"/>
+      <xs:enumeration value="Élevée"/>
+    </xs:restriction>
+  </xs:simpleType>
+
+  <!-- Avancement d'une récolte : entier de 0 à 100 % -->
+  <xs:simpleType name="PourcentageEntier">
+    <xs:restriction base="xs:nonNegativeInteger">
+      <xs:maxInclusive value="100"/>
+    </xs:restriction>
+  </xs:simpleType>
+
+  <!-- Photo jointe : image encodée dans le texte (« data URL » base64), réduite à 800 px par l'écran -->
+  <xs:simpleType name="PhotoDataUrl">
+    <xs:restriction base="xs:string">
+      <xs:pattern value="data:image/[a-z+]+;base64,[A-Za-z0-9+/=]+"/>
+    </xs:restriction>
+  </xs:simpleType>
+
+  <!-- Texte long (description, commentaire) : au moins un caractère visible, 2000 au plus -->
+  <xs:simpleType name="TexteLong">
+    <xs:restriction base="xs:string">
+      <xs:minLength value="1"/>
+      <xs:maxLength value="2000"/>
+      <xs:pattern value="[\s\S]*\S[\s\S]*"/>
+    </xs:restriction>
+  </xs:simpleType>
+
+  <!-- Quantité de matériel (40 filets, 6 vibreurs…) : nombre positif ou nul -->
+  <xs:simpleType name="Quantite">
+    <xs:restriction base="xs:decimal">
+      <xs:minInclusive value="0"/>
+    </xs:restriction>
+  </xs:simpleType>
+
+  <!-- Taux en % pouvant dépasser 100 (benne trop remplie, récolte supérieure à l'estimation) -->
+  <xs:simpleType name="Taux">
+    <xs:restriction base="xs:decimal">
+      <xs:minInclusive value="0"/>
+    </xs:restriction>
+  </xs:simpleType>
+
+  <!-- Campagne oléicole : de l'automne d'une année au printemps suivant, ex. « 2026-2027 » -->
+  <xs:simpleType name="Campagne">
+    <xs:restriction base="xs:string">
+      <xs:pattern value="[0-9]{4}-[0-9]{4}"/>
+    </xs:restriction>
+  </xs:simpleType>
+
+  <!-- Créneau d'une tournée : 1 = matin (7h – 12h), 2 = après-midi (13h – 18h) -->
+  <xs:simpleType name="Creneau">
+    <xs:restriction base="xs:int">
+      <xs:enumeration value="1"/>
+      <xs:enumeration value="2"/>
+    </xs:restriction>
+  </xs:simpleType>
+
+  <!-- ⚠ Catégorie de qualité d'un lot reçu au pressoir (String en Java, liste fixée par l'écran) -->
+  <xs:simpleType name="CategorieQualite">
+    <xs:restriction base="xs:string">
+      <xs:enumeration value="Extra"/>
+      <xs:enumeration value="Première"/>
+      <xs:enumeration value="Seconde"/>
+    </xs:restriction>
+  </xs:simpleType>
+
+  <!-- ⚠ Énumération ajoutée (étape 4) -->
+  <xs:simpleType name="DecisionAlerte">
+    <xs:restriction base="xs:string">
+      <xs:enumeration value="RECOLTE_URGENTE"/>
+      <xs:enumeration value="INTERVENTION"/>
+      <xs:enumeration value="PRECISION"/>
+      <xs:enumeration value="REJET"/>
+    </xs:restriction>
+  </xs:simpleType>
+
+</xs:schema>

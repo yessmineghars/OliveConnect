@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Exemple FAUTIF : 4 erreurs volontaires -->
+<signalements xmlns="http://www.isims.tn/oliveconnect" dateExport="2026-12-09T10:00:00">
+  <signalement id="1" vergerRef="5" agriculteurRef="2">
+    <dateSignalement>2026-12-08T08:20:00</dateSignalement>
+    <type>Maturité optimale</type>
+    <description>Les olives noircissent rapidement.</description>
+    <!-- Erreur 1 : gravité hors de la liste (Faible, Moyenne, Élevée) -->
+    <gravite>Catastrophique</gravite>
+    <statut>NOUVELLE</statut>
+    <!-- Erreur 2 : latitude impossible (> 90) -->
+    <latitude>134.736</latitude>
+    <longitude>10.101</longitude>
+  </signalement>
+  <signalement id="2" vergerRef="13" agriculteurRef="1">
+    <dateSignalement>2026-12-06T17:45:00</dateSignalement>
+    <type>Ravageurs</type>
+    <description>Mouche de l'olive.</description>
+    <gravite>Moyenne</gravite>
+    <statut>EN_COURS</statut>
+    <latitude>34.761</latitude>
+    <longitude>10.561</longitude>
+    <!-- Erreur 3 : décision inconnue -->
+    <decision>ARROSER</decision>
+    <!-- Erreur 4 : suivi sans commentaire (élément obligatoire) -->
+    <suivi id="1">
+      <date>2026-12-07T09:00:00</date>
+      <nouveauStatut>EN_COURS</nouveauStatut>
+    </suivi>
+  </signalement>
+</signalements>

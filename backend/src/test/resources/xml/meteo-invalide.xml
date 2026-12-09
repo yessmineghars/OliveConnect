@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Exemple FAUTIF : 4 erreurs volontaires. Erreur 1 : attribut source absent -->
+<donneesMeteo xmlns="http://www.isims.tn/oliveconnect" dateEmission="2026-12-09T06:00:00">
+  <prevision><date>2026-12-09</date><pluieMm>0</pluieMm><libelle>Temps sec</libelle></prevision>
+  <!-- Erreur 2 : deux prévisions pour le même jour (xs:unique) -->
+  <prevision><date>2026-12-09</date><pluieMm>5</pluieMm><libelle>Averses</libelle></prevision>
+  <!-- Erreur 3 : pluie négative -->
+  <prevision><date>2026-12-10</date><pluieMm>-2</pluieMm><libelle>Temps sec</libelle></prevision>
+  <!-- Erreur 4 : niveau de maturité inconnu -->
+  <mesureMaturite vergerRef="2"><dateMesure>2026-12-09T05:30:00</dateMesure><niveauMaturite>VERT</niveauMaturite></mesureMaturite>
+</donneesMeteo>

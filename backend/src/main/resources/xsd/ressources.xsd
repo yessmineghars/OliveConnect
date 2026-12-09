@@ -1,0 +1,136 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  OliveConnect — schéma des ressources (étape 6, paquetage « ressources »).
+  Document d'échange / d'archivage : ouvriers, matériels, tracteurs, bennes et périodes d'indisponibilité.
+
+  Correspondance UML → XML (diagramme 3.16) :
+    classe abstraite Ressource       → type complexe RessourceType abstract="true" :
+                                       aucun élément ne peut être de ce type « tout seul »
+    héritage Ouvrier ▷ Ressource     → OuvrierType = xs:extension de RessourceType
+    héritage Materiel ▷ Ressource    → MaterielType = xs:extension de RessourceType
+    héritage Tracteur ▷ Materiel     → TracteurType = xs:extension de MaterielType (2 niveaux)
+    héritage Benne ▷ Materiel        → BenneType    = xs:extension de MaterielType
+       xs:extension = « je reprends tous les éléments du parent, puis j'ajoute les miens à la fin »,
+       exactement comme « extends » en Java.
+    enum StatutRessource             → type simple énuméré
+    classe Disponibilite             → DisponibiliteType ; association Ressource 1 — 0..* Disponibilite
+                                       → attribut ressourceRef, contrôlé par xs:keyref : il doit
+                                         désigner une ressource présente DANS le document
+-->
+<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema"
+           xmlns="http://www.isims.tn/oliveconnect"
+           xmlns:oc="http://www.isims.tn/oliveconnect"
+           targetNamespace="http://www.isims.tn/oliveconnect"
+           elementFormDefault="qualified"
+           version="1.0">
+
+  <xs:include schemaLocation="oliveconnect-types.xsd"/>
+
+  <!-- Classe abstraite Ressource : ce que TOUTES les ressources ont en commun -->
+  <xs:complexType name="RessourceType" abstract="true">
+    <xs:sequence>
+      <xs:element name="nom" type="TexteCourt"/>
+      <xs:element name="statut" type="StatutRessource"/>
+      <xs:element name="dateMiseAJour" type="xs:dateTime" minOccurs="0"/>
+    </xs:sequence>
+    <xs:attribute name="id" type="Identifiant" use="required"/>
+    <!-- Association ResponsableLogistique 1 — 0..* Ressource -->
+    <xs:attribute name="responsableLogistiqueRef" type="Identifiant" use="optional"/>
+  </xs:complexType>
+
+  <!-- Ouvrier hérite de Ressource -->
+  <xs:complexType name="OuvrierType">
+    <xs:complexContent>
+      <xs:extension base="RessourceType">
+        <xs:sequence>
+          <xs:element name="fonction" type="TexteCourt"/>
+          <xs:element name="telephone" type="Telephone"/>
+        </xs:sequence>
+      </xs:extension>
+    </xs:complexContent>
+  </xs:complexType>
+
+  <!-- Materiel hérite de Ressource (filets, vibreurs… : décision 9) -->
+  <xs:complexType name="MaterielType">
+    <xs:complexContent>
+      <xs:extension base="RessourceType">
+        <xs:sequence>
+          <xs:element name="reference" type="xs:positiveInteger"/>
+          <!-- « type » dans le diagramme ; typeMateriel en Java (type est un mot très utilisé) -->
+          <xs:element name="typeMateriel" type="TexteCourt"/>
+          <xs:element name="quantite" type="Quantite"/>
+        </xs:sequence>
+      </xs:extension>
+    </xs:complexContent>
+  </xs:complexType>
+
+  <!-- Tracteur hérite de Materiel (donc aussi de Ressource) -->
+  <xs:complexType name="TracteurType">
+    <xs:complexContent>
+      <xs:extension base="MaterielType">
+        <xs:sequence>
+          <xs:element name="modele" type="TexteCourt"/>
+        </xs:sequence>
+      </xs:extension>
+    </xs:complexContent>
+  </xs:complexType>
+
+  <!-- Benne hérite de Materiel -->
+  <xs:complexType name="BenneType">
+    <xs:complexContent>
+      <xs:extension base="MaterielType">
+        <xs:sequence>
+          <xs:element name="capaciteKg" type="Kilogrammes"/>
+        </xs:sequence>
+      </xs:extension>
+    </xs:complexContent>
+  </xs:complexType>
+
+  <!-- Classe Disponibilite : une période où la ressource n'est PAS disponible (absence, panne) -->
+  <xs:complexType name="DisponibiliteType">
+    <xs:sequence>
+      <xs:element name="dateDebut" type="xs:date"/>
+      <xs:element name="dateFin" type="xs:date"/>
+      <xs:element name="motif" type="TexteCourt"/>
+    </xs:sequence>
+    <xs:attribute name="id" type="Identifiant" use="required"/>
+    <xs:attribute name="ressourceRef" type="Identifiant" use="required"/>
+  </xs:complexType>
+
+  <!-- « Une ressource » = l'une des 4 classes concrètes. Groupe réutilisé par le bilan de campagne. -->
+  <xs:group name="UneRessource">
+    <xs:choice>
+      <xs:element name="ouvrier" type="OuvrierType"/>
+      <xs:element name="materiel" type="MaterielType"/>
+      <xs:element name="tracteur" type="TracteurType"/>
+      <xs:element name="benne" type="BenneType"/>
+    </xs:choice>
+  </xs:group>
+
+  <!-- Élément racine -->
+  <xs:element name="ressources">
+    <xs:complexType>
+      <xs:sequence>
+        <!-- Les ressources, dans n'importe quel ordre de type -->
+        <xs:group ref="UneRessource" minOccurs="0" maxOccurs="unbounded"/>
+        <xs:element name="indisponibilite" type="DisponibiliteType" minOccurs="0" maxOccurs="unbounded"/>
+      </xs:sequence>
+      <xs:attribute name="dateExport" type="xs:dateTime" use="required"/>
+    </xs:complexType>
+    <!-- Clé : identifiant unique parmi TOUTES les ressources (le « | » veut dire « ou ») -->
+    <xs:key name="cleRessource">
+      <xs:selector xpath="oc:ouvrier | oc:materiel | oc:tracteur | oc:benne"/>
+      <xs:field xpath="@id"/>
+    </xs:key>
+    <xs:key name="cleIndisponibilite">
+      <xs:selector xpath="oc:indisponibilite"/>
+      <xs:field xpath="@id"/>
+    </xs:key>
+    <!-- Référence : ressourceRef doit être l'id d'une ressource du document -->
+    <xs:keyref name="refIndisponibiliteRessource" refer="cleRessource">
+      <xs:selector xpath="oc:indisponibilite"/>
+      <xs:field xpath="@ressourceRef"/>
+    </xs:keyref>
+  </xs:element>
+
+</xs:schema>

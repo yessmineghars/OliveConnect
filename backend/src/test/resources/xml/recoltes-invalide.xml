@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Exemple FAUTIF : 4 erreurs volontaires, le schéma doit toutes les signaler -->
+<recoltes xmlns="http://www.isims.tn/oliveconnect" dateExport="2026-12-09T10:00:00">
+  <!-- Erreur 1 : vergerRef absent (attribut obligatoire) -->
+  <recolte id="1" agriculteurRef="1">
+    <type>NORMALE</type>
+    <variete>Chemlali</variete>
+    <quantiteEstimee>3000</quantiteEstimee>
+    <dateSouhaitee>2026-12-12</dateSouhaitee>
+    <prioritaire>false</prioritaire>
+    <!-- Erreur 2 : avancement au-delà de 100 % -->
+    <avancement>150</avancement>
+    <statut>EN_ATTENTE</statut>
+    <dateDeclaration>2026-12-07T09:00:00</dateDeclaration>
+  </recolte>
+  <recolte id="2" vergerRef="5" agriculteurRef="2">
+    <type>URGENTE</type>
+    <variete>Chétoui</variete>
+    <quantiteEstimee>9000</quantiteEstimee>
+    <!-- Erreur 3 : date au format français, xs:date attend AAAA-MM-JJ -->
+    <dateSouhaitee>10/12/2026</dateSouhaitee>
+    <motifUrgence>Maturité avancée</motifUrgence>
+    <prioritaire>true</prioritaire>
+    <avancement>0</avancement>
+    <!-- Erreur 4 : statut qui n'existe pas dans le diagramme d'états -->
+    <statut>OUBLIEE</statut>
+    <dateDeclaration>2026-12-08T08:30:00</dateDeclaration>
+  </recolte>
+</recoltes>

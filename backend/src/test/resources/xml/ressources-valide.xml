@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Exemple valide : un échantillon des ressources de démonstration (une de chaque classe concrète) -->
+<ressources xmlns="http://www.isims.tn/oliveconnect" dateExport="2026-12-09T10:00:00">
+  <!-- Ouvrier = éléments de Ressource (nom, statut) PUIS ceux d'Ouvrier (fonction, telephone) -->
+  <ouvrier id="1" responsableLogistiqueRef="5">
+    <nom>Ali Chaabane</nom>
+    <statut>AFFECTE</statut>
+    <fonction>Cueilleur</fonction>
+    <telephone>50111222</telephone>
+  </ouvrier>
+  <ouvrier id="5" responsableLogistiqueRef="5">
+    <nom>Rim Zouari</nom>
+    <statut>INDISPONIBLE</statut>
+    <fonction>Opératrice vibreur</fonction>
+    <telephone>50555666</telephone>
+  </ouvrier>
+  <!-- Tracteur = Ressource + Materiel + Tracteur (deux niveaux d'héritage) -->
+  <tracteur id="8" responsableLogistiqueRef="5">
+    <nom>Tracteur T3</nom>
+    <statut>EN_MAINTENANCE</statut>
+    <reference>103</reference>
+    <typeMateriel>Tracteur</typeMateriel>
+    <quantite>1</quantite>
+    <modele>John Deere 5075E</modele>
+  </tracteur>
+  <benne id="9" responsableLogistiqueRef="5">
+    <nom>Benne B1</nom>
+    <statut>AFFECTE</statut>
+    <reference>201</reference>
+    <typeMateriel>Benne</typeMateriel>
+    <quantite>1</quantite>
+    <capaciteKg>7000</capaciteKg>
+  </benne>
+  <!-- Matériel « simple » (approvisionnement, décision 9) -->
+  <materiel id="13" responsableLogistiqueRef="5">
+    <nom>Filets de récolte</nom>
+    <statut>DISPONIBLE</statut>
+    <reference>301</reference>
+    <typeMateriel>Filet</typeMateriel>
+    <quantite>40</quantite>
+  </materiel>
+  <indisponibilite id="1" ressourceRef="5">
+    <dateDebut>2026-12-07</dateDebut>
+    <dateFin>2026-12-11</dateFin>
+    <motif>Absence (maladie)</motif>
+  </indisponibilite>
+  <indisponibilite id="2" ressourceRef="8">
+    <dateDebut>2026-12-05</dateDebut>
+    <dateFin>2026-12-15</dateFin>
+    <motif>Panne de l'embrayage</motif>
+  </indisponibilite>
+</ressources>

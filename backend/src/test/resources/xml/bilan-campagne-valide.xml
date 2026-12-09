@@ -1,0 +1,114 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Exemple valide : bilan de la campagne 2026-2027 au 09/12/2026 (tournées 1 et 2 et tout ce qu'elles touchent) -->
+<bilanCampagne xmlns="http://www.isims.tn/oliveconnect" campagne="2026-2027" dateExport="2026-12-09T10:00:00">
+  <verger id="4" agriculteurRef="1">
+    <nom>Verger Agareb 1</nom><localisation>Agareb</localisation><latitude>34.742</latitude><longitude>10.528</longitude>
+    <surface>12.0</surface><nombreArbres>1200</nombreArbres><variete>Chemlali</variete>
+    <niveauMaturite>MATURE</niveauMaturite><statut>PARTIELLEMENT_RECOLTE</statut>
+  </verger>
+  <verger id="7" agriculteurRef="1">
+    <nom>Verger Sakiet Eddaier</nom><localisation>Sakiet Eddaier</localisation><latitude>34.810</latitude><longitude>10.840</longitude>
+    <surface>3.0</surface><nombreArbres>300</nombreArbres><variete>Chetoui</variete>
+    <niveauMaturite>MATURE</niveauMaturite><statut>RECOLTE</statut>
+  </verger>
+  <verger id="9" agriculteurRef="2">
+    <nom>Verger El Hencha 1</nom><localisation>El Hencha</localisation><latitude>35.000</latitude><longitude>10.640</longitude>
+    <surface>15.0</surface><nombreArbres>1500</nombreArbres><variete>Chemlali</variete>
+    <niveauMaturite>MATURE</niveauMaturite><statut>PARTIELLEMENT_RECOLTE</statut>
+  </verger>
+  <verger id="11" agriculteurRef="2">
+    <nom>Verger Jebiniana 3</nom><localisation>Jebiniana</localisation><latitude>35.035</latitude><longitude>10.905</longitude>
+    <surface>5.5</surface><nombreArbres>550</nombreArbres><variete>Chemlali</variete>
+    <niveauMaturite>SURMATURE</niveauMaturite><statut>RECOLTE</statut>
+  </verger>
+  <ouvrier id="1" responsableLogistiqueRef="5"><nom>Ali Chaabane</nom><statut>AFFECTE</statut><fonction>Cueilleur</fonction><telephone>50111222</telephone></ouvrier>
+  <ouvrier id="2" responsableLogistiqueRef="5"><nom>Mounir Feki</nom><statut>AFFECTE</statut><fonction>Cueilleur</fonction><telephone>50222333</telephone></ouvrier>
+  <tracteur id="6" responsableLogistiqueRef="5"><nom>Tracteur T1</nom><statut>AFFECTE</statut>
+    <reference>101</reference><typeMateriel>Tracteur</typeMateriel><quantite>1</quantite><modele>New Holland TD5</modele></tracteur>
+  <benne id="9" responsableLogistiqueRef="5"><nom>Benne B1</nom><statut>AFFECTE</statut>
+    <reference>201</reference><typeMateriel>Benne</typeMateriel><quantite>1</quantite><capaciteKg>7000</capaciteKg></benne>
+  <benne id="10" responsableLogistiqueRef="5"><nom>Benne B2</nom><statut>AFFECTE</statut>
+    <reference>202</reference><typeMateriel>Benne</typeMateriel><quantite>1</quantite><capaciteKg>7000</capaciteKg></benne>
+  <pressoir id="1"><nom>Pressoir Nord</nom><localisation>Sakiet Ezzit</localisation><capaciteDisponibleKg>18000</capaciteDisponibleKg></pressoir>
+  <tournee id="1" chefEquipeRef="4" responsableCollecteRef="3" pressoirRef="1">
+    <date>2026-12-08</date>
+    <creneau>1</creneau>
+    <poidsEstimeKg>13000</poidsEstimeKg>
+    <statut>EN_COURS</statut>
+    <!-- La tournée CONTIENT ses affectations (composition) -->
+    <affectation id="1" ressourceRef="1">
+      <dateDebut>2026-12-08</dateDebut><dateFin>2026-12-08</dateFin><statut>EN_COURS</statut>
+    </affectation>
+    <affectation id="2" ressourceRef="2">
+      <dateDebut>2026-12-08</dateDebut><dateFin>2026-12-08</dateFin><statut>EN_COURS</statut>
+    </affectation>
+    <affectation id="3" ressourceRef="6">
+      <dateDebut>2026-12-08</dateDebut><dateFin>2026-12-08</dateFin><statut>EN_COURS</statut>
+    </affectation>
+    <affectation id="4" ressourceRef="9">
+      <dateDebut>2026-12-08</dateDebut><dateFin>2026-12-08</dateFin><statut>EN_COURS</statut>
+    </affectation>
+    <affectation id="5" ressourceRef="10">
+      <dateDebut>2026-12-08</dateDebut><dateFin>2026-12-08</dateFin><statut>EN_COURS</statut>
+    </affectation>
+    <suivi id="3">
+      <dateMiseAJour>2026-12-08T07:15:00</dateMiseAJour>
+      <ancienStatut>PLANIFIEE</ancienStatut>
+      <nouveauStatut>EN_COURS</nouveauStatut>
+    </suivi>
+  </tournee>
+  <tournee id="2" chefEquipeRef="4" responsableCollecteRef="3" pressoirRef="1">
+    <date>2026-12-03</date>
+    <creneau>1</creneau>
+    <poidsEstimeKg>5500</poidsEstimeKg>
+    <statut>TERMINEE</statut>
+    <affectation id="6" ressourceRef="1">
+      <dateDebut>2026-12-03</dateDebut><dateFin>2026-12-03</dateFin><statut>TERMINEE</statut>
+    </affectation>
+    <affectation id="7" ressourceRef="9">
+      <dateDebut>2026-12-03</dateDebut><dateFin>2026-12-03</dateFin><statut>TERMINEE</statut>
+    </affectation>
+    <suivi id="1">
+      <dateMiseAJour>2026-12-03T07:30:00</dateMiseAJour>
+      <ancienStatut>PLANIFIEE</ancienStatut>
+      <nouveauStatut>EN_COURS</nouveauStatut>
+    </suivi>
+    <suivi id="2">
+      <dateMiseAJour>2026-12-03T16:10:00</dateMiseAJour>
+      <ancienStatut>EN_COURS</ancienStatut>
+      <nouveauStatut>TERMINEE</nouveauStatut>
+    </suivi>
+  </tournee>
+  <recolte id="3" vergerRef="4" agriculteurRef="1" tourneeRef="1">
+    <type>NORMALE</type><variete>Chemlali</variete>
+    <quantiteEstimee>6000</quantiteEstimee><quantiteRecoltee>2500</quantiteRecoltee>
+    <dateSouhaitee>2026-12-08</dateSouhaitee><prioritaire>false</prioritaire>
+    <avancement>40</avancement><statut>EN_COURS</statut><dateDeclaration>2026-12-01T00:00:00</dateDeclaration>
+  </recolte>
+  <recolte id="4" vergerRef="9" agriculteurRef="2" tourneeRef="1">
+    <type>NORMALE</type><variete>Chemlali</variete>
+    <quantiteEstimee>7000</quantiteEstimee><quantiteRecoltee>3000</quantiteRecoltee>
+    <dateSouhaitee>2026-12-08</dateSouhaitee><prioritaire>false</prioritaire>
+    <avancement>45</avancement><statut>EN_COURS</statut><dateDeclaration>2026-12-02T00:00:00</dateDeclaration>
+  </recolte>
+  <recolte id="6" vergerRef="7" agriculteurRef="1" tourneeRef="2">
+    <type>NORMALE</type><variete>Chetoui</variete>
+    <quantiteEstimee>2000</quantiteEstimee><quantiteRecoltee>2100</quantiteRecoltee>
+    <dateSouhaitee>2026-12-03</dateSouhaitee><prioritaire>false</prioritaire>
+    <avancement>100</avancement><statut>RECOLTEE</statut><dateDeclaration>2026-11-28T00:00:00</dateDeclaration>
+  </recolte>
+  <recolte id="7" vergerRef="11" agriculteurRef="2" tourneeRef="2">
+    <type>NORMALE</type><variete>Chemlali</variete>
+    <quantiteEstimee>3500</quantiteEstimee><quantiteRecoltee>3300</quantiteRecoltee>
+    <dateSouhaitee>2026-12-03</dateSouhaitee><prioritaire>false</prioritaire>
+    <avancement>100</avancement><statut>RECOLTEE</statut><dateDeclaration>2026-11-27T00:00:00</dateDeclaration>
+  </recolte>
+  <reception id="1" tourneeRef="2" benneRef="9" pressoirRef="1" responsablePressoirRef="6">
+    <dateReception>2026-12-03T17:05:00</dateReception>
+    <poids>5350</poids>
+    <qualite>Extra</qualite>
+    <etatSanitaire>Bon</etatSanitaire>
+    <tauxImpuretes>1</tauxImpuretes>
+    <conforme>true</conforme>
+  </reception>
+</bilanCampagne>

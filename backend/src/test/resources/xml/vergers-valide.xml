@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Exemple VALIDE : deux vergers des données de démonstration -->
+<vergers xmlns="http://www.isims.tn/oliveconnect" dateExport="2026-12-09T10:00:00">
+  <verger id="1" agriculteurRef="1">
+    <nom>Verger Sakiet Ezzit 1</nom>
+    <localisation>Sakiet Ezzit</localisation>
+    <latitude>34.805</latitude>
+    <longitude>10.765</longitude>
+    <surface>4.5</surface>
+    <nombreArbres>450</nombreArbres>
+    <variete>Chemlali</variete>
+    <niveauMaturite>MATURE</niveauMaturite>
+    <statut>NON_RECOLTE</statut>
+  </verger>
+  <verger id="2" agriculteurRef="2">
+    <nom>Verger El Ain 2</nom>
+    <localisation>El Ain</localisation>
+    <latitude>34.770</latitude>
+    <longitude>10.705</longitude>
+    <surface>2.0</surface>
+    <nombreArbres>200</nombreArbres>
+    <variete>Chemlali</variete>
+    <niveauMaturite>EN_MATURATION</niveauMaturite>
+    <statut>NON_RECOLTE</statut>
+    <dateMiseAJour>2026-12-08T17:30:00</dateMiseAJour>
+  </verger>
+</vergers>
