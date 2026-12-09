@@ -1,0 +1,54 @@
+package tn.isims.oliveconnect.pressoirs.modele;
+
+import tn.isims.oliveconnect.commun.RegleMetierException;
+
+/** Pressoir de la coopérative. ⚠ Ajout : localisation. */
+public class Pressoir {
+
+    /** Identifiant unique. */
+    private Long id;
+    /** Nom (ex. « Pressoir Nord »). */
+    private String nom;
+    /** ⚠ Zone. */
+    private String localisation;
+    /** Capacité de traitement disponible en kg. */
+    private double capaciteDisponibleKg;
+
+    public Pressoir() {
+    }
+
+    public Pressoir(String nom, String localisation, double capaciteDisponibleKg) {
+        this.nom = nom;
+        this.localisation = localisation;
+        mettreAJourCapacite(capaciteDisponibleKg);
+    }
+
+    // ---------- Comportement métier ----------
+
+    /** UML : getCapaciteDisponible(). */
+    public double getCapaciteDisponible() {
+        return capaciteDisponibleKg;
+    }
+
+    /** UML : mettreAJourCapacite(poids) — la capacité ne peut pas être négative. */
+    public void mettreAJourCapacite(double capaciteKg) {
+        if (capaciteKg < 0) {
+            throw new RegleMetierException("La capacité ne peut pas être négative.");
+        }
+        this.capaciteDisponibleKg = capaciteKg;
+    }
+
+    // ---------- Accesseurs ----------
+
+    public Long getId() { return id; }
+    public void setId(Long id) { this.id = id; }
+
+    public String getNom() { return nom; }
+    public void setNom(String nom) { this.nom = nom; }
+
+    public String getLocalisation() { return localisation; }
+    public void setLocalisation(String localisation) { this.localisation = localisation; }
+
+    public double getCapaciteDisponibleKg() { return capaciteDisponibleKg; }
+    public void setCapaciteDisponibleKg(double capaciteDisponibleKg) { this.capaciteDisponibleKg = capaciteDisponibleKg; }
+}

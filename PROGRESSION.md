@@ -4,8 +4,8 @@
 |----|-------|------|--------------------|-------|
 | 0 | Environnement et dépôt GitHub | validée | 08/12/2026 | `docs/fiches/00-environnement-et-github.md` |
 | 1 | Front-end : charte graphique, pages publiques, carte | validée | 08/12/2026 | `docs/fiches/01-front-charte-et-carte.md` |
-| 2 | Front-end : espaces des profils et formulaires | terminée, à valider | | `docs/fiches/02-front-espaces-et-formulaires.md` |
-| 3 | Back-end Java : projet Spring Boot et modèle métier | à faire | | |
+| 2 | Front-end : espaces des profils et formulaires | validée | 09/12/2026 | `docs/fiches/02-front-espaces-et-formulaires.md` |
+| 3 | Back-end Java : projet Spring Boot et modèle métier | terminée, en attente de validation | | `docs/fiches/03-back-modele-metier.md` |
 | 4 | Back-end Java : services métier, API REST, sécurité | à faire | | |
 | 5 | Relier le front-end et le back-end | à faire | | |
 | 6 | XML et XSD dérivés du diagramme de classes | à faire | | |
@@ -25,9 +25,13 @@ Voir la section « Décisions validées » de `CLAUDE.md` (points marqués ⚠).
 
 - Étape 2 : connexion et session, cadre commun des espaces (menu par profil, aide, visite guidée, notifications), six espaces complets (agriculteur, collecte, chef d'équipe, logistique, pressoir, administrateur), règles métier et transitions des diagrammes d'états, tableau de bord (Chart.js 4.6.3), photo jointe aux alertes. Tests : `tests/navigateur/etape-02.md`. Tableau écran ↔ classe frontière dans la fiche 02.
 
+- Étape 3 : projet Spring Boot 4.2.0 (Java 17, Maven Wrapper) dans `backend/`, modèle métier de 41 classes Java (diagramme de classes 3.16, paquetages du rapport), diagrammes d'états exécutables (transitions interdites refusées), 33 tests JUnit réussis. Tests : `tests/junit/etape-03.md`.
+
 ## Reste à faire
 - Exercice étape 1 (facultatif) : règle « lettres uniquement » pour nom et prénom dans `inscription.js`.
 - Inviter les coéquipiers sur GitHub (Settings → Collaborators).
 - Exercice étape 2 (facultatif) : seuil « Stock faible » à 10 dans `logistique.js`.
 - Mettre à jour les diagrammes du rapport avec les écarts de la fiche 02 (rubrique 5).
-- Étape 3 : projet Spring Boot (Java 17) et modèle métier.
+- Exercice étape 3 (facultatif) : test « avancement plafonné à 99 % » dans `RecolteTest`.
+- Reporter les écarts ⚠ de la fiche 03 (rubrique 5) dans les diagrammes.
+- Étape 4 : services métier (classes de contrôle), API REST, sécurité.
