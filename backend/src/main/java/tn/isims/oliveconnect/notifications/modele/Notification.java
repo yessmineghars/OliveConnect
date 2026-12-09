@@ -1,13 +1,14 @@
 package tn.isims.oliveconnect.notifications.modele;
 
 import java.time.LocalDateTime;
+import tn.isims.oliveconnect.commun.Identifiable;
 
 /**
  * Message pour un utilisateur (association « reçoit ») ; peut concerner une alerte (0..1).
  * Les notifications restent dans l'application (décision 8 : pas d'e-mail ni de SMS réel).
  * ⚠ Ajout : lue.
  */
-public class Notification {
+public class Notification implements Identifiable {
 
     /** Identifiant unique. */
     private Long id;

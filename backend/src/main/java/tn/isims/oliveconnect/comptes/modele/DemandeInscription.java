@@ -1,13 +1,15 @@
 package tn.isims.oliveconnect.comptes.modele;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import tn.isims.oliveconnect.commun.Identifiable;
 import tn.isims.oliveconnect.commun.RegleMetierException;
 import tn.isims.oliveconnect.commun.StatutDemande;
 import tn.isims.oliveconnect.commun.TransitionInterditeException;
 
 /** ⚠ Classe ajoutée : demande d'inscription d'un agriculteur (fiche 2.4.1), validée par l'administrateur. */
-public class DemandeInscription {
+public class DemandeInscription implements Identifiable {
 
     /** Identifiant unique. */
     private Long id;
@@ -37,6 +39,12 @@ public class DemandeInscription {
     private LocalDateTime dateDecision;
     /** Compte créé si la demande est acceptée. */
     private Long utilisateurId;
+    /**
+     * ⚠ Mot de passe choisi par l'agriculteur lors de l'inscription (décision du 09/12/2026),
+     * chiffré (BCrypt, morceau 4d). Effacé dès que la demande est traitée : il ne reste que dans le compte.
+     */
+    @JsonIgnore
+    private String motDePasse;
 
     public DemandeInscription() {
     }
@@ -75,6 +83,7 @@ public class DemandeInscription {
         setStatut(StatutDemande.ACCEPTEE);
         utilisateurId = compteCree;
         dateDecision = horodatage;
+        motDePasse = null;
     }
 
     public void refuser(String motif, LocalDateTime horodatage) {
@@ -84,6 +93,7 @@ public class DemandeInscription {
         setStatut(StatutDemande.REFUSEE);
         motifRefus = motif;
         dateDecision = horodatage;
+        motDePasse = null;
     }
 
     // ---------- Accesseurs ----------
@@ -128,4 +138,7 @@ public class DemandeInscription {
 
     public Long getUtilisateurId() { return utilisateurId; }
     public void setUtilisateurId(Long utilisateurId) { this.utilisateurId = utilisateurId; }
+
+    public String getMotDePasse() { return motDePasse; }
+    public void setMotDePasse(String motDePasse) { this.motDePasse = motDePasse; }
 }

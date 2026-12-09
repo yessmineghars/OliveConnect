@@ -1,10 +1,13 @@
 package tn.isims.oliveconnect.comptes.modele;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
+import tn.isims.oliveconnect.commun.Identifiable;
+
 /**
  * Utilisateur (classe abstraite) : chaque profil est une sous-classe concrète.
  * ⚠ Ajouts : prenom, email, telephone, actif.
  */
-public abstract class Utilisateur {
+public abstract class Utilisateur implements Identifiable {
 
     /** Identifiant unique. */
     private Long id;
@@ -14,7 +17,8 @@ public abstract class Utilisateur {
     private String prenom;
     /** Identifiant de connexion (unique). */
     private String login;
-    /** Mot de passe (sera chiffré à l'étape 4, jamais stocké en clair). */
+    /** Mot de passe (chiffré avec BCrypt au morceau 4d) ; jamais envoyé dans les réponses JSON. */
+    @JsonIgnore
     private String motDePasse;
     /** ⚠ Adresse e-mail (unique). */
     private String email;

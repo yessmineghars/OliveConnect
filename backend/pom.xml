@@ -17,7 +17,7 @@
 		<!-- Java 17 (LTS), choix de l'équipe -->
 		<java.version>17</java.version>
 	</properties>
-	<!-- Bibliothèques utilisées (Maven les télécharge). Spring Security arrivera à l'étape 4, JAXB à l'étape 7. -->
+	<!-- Bibliothèques utilisées (Maven les télécharge). JAXB arrivera à l'étape 7. -->
 	<dependencies>
 		<!-- Validation des données reçues (@NotBlank, @Positive…) -->
 		<dependency>
@@ -29,6 +29,11 @@
 			<groupId>org.springframework.boot</groupId>
 			<artifactId>spring-boot-starter-webmvc</artifactId>
 		</dependency>
+		<!-- Sécurité : connexion, session, mots de passe chiffrés (BCrypt) -->
+		<dependency>
+			<groupId>org.springframework.boot</groupId>
+			<artifactId>spring-boot-starter-security</artifactId>
+		</dependency>
 
 		<!-- Tests (JUnit 5, AssertJ, Spring Test) -->
 		<dependency>
@@ -39,6 +44,12 @@
 		<dependency>
 			<groupId>org.springframework.boot</groupId>
 			<artifactId>spring-boot-starter-webmvc-test</artifactId>
+			<scope>test</scope>
+		</dependency>
+		<!-- Outils de test de la sécurité (simuler un utilisateur connecté) -->
+		<dependency>
+			<groupId>org.springframework.boot</groupId>
+			<artifactId>spring-boot-starter-security-test</artifactId>
 			<scope>test</scope>
 		</dependency>
 	</dependencies>

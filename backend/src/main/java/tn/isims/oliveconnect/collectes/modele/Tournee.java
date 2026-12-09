@@ -2,6 +2,7 @@ package tn.isims.oliveconnect.collectes.modele;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import tn.isims.oliveconnect.commun.Identifiable;
 import tn.isims.oliveconnect.commun.RegleMetierException;
 import tn.isims.oliveconnect.commun.TransitionInterditeException;
 
@@ -11,7 +12,7 @@ import tn.isims.oliveconnect.commun.TransitionInterditeException;
  * (responsableCollecteId), ⚠ destination Pressoir (pressoirId).
  * ⚠ Ajout : etapeCourante.
  */
-public class Tournee {
+public class Tournee implements Identifiable {
 
     /** Identifiant unique. */
     private Long id;
@@ -62,6 +63,10 @@ public class Tournee {
      * (SuiviTournee) à enregistrer.
      */
     public SuiviTournee setStatut(StatutTournee nouveau, LocalDateTime horodatage) {
+        if (statut == null) {             // première affectation (relecture des données) : pas d'historique
+            statut = nouveau;
+            return null;
+        }
         if (!statut.peutPasserA(nouveau)) {
             throw new TransitionInterditeException("la tournée", statut, nouveau);
         }

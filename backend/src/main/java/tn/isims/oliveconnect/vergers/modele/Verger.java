@@ -1,13 +1,14 @@
 package tn.isims.oliveconnect.vergers.modele;
 
 import java.time.LocalDateTime;
+import tn.isims.oliveconnect.commun.Identifiable;
 import tn.isims.oliveconnect.commun.RegleMetierException;
 
 /**
  * Verger d'un agriculteur (association « possède » : agriculteurId).
  * ⚠ Ajouts à la conception : variete, latitude, longitude, nombreArbres, dateMiseAJour.
  */
-public class Verger {
+public class Verger implements Identifiable {
 
     /** Identifiant unique. */
     private Long id;
@@ -41,12 +42,7 @@ public class Verger {
     /** Nouveau verger : immature et non récolté au départ. */
     public Verger(String nom, String localisation, double surface, int nombreArbres, String variete,
                   double latitude, double longitude, Long agriculteurId) {
-        if (surface <= 0) {
-            throw new RegleMetierException("La superficie doit être un nombre positif.");
-        }
-        if (nombreArbres < 1) {
-            throw new RegleMetierException("Le nombre d'arbres doit être au moins 1.");
-        }
+        verifier(nom, surface, nombreArbres);
         this.nom = nom;
         this.localisation = localisation;
         this.surface = surface;
@@ -60,6 +56,33 @@ public class Verger {
     }
 
     // ---------- Comportement métier ----------
+
+    /** Règles communes à la création et à la modification. */
+    private static void verifier(String nom, double surface, int nombreArbres) {
+        if (nom == null || nom.isBlank()) {
+            throw new RegleMetierException("Le nom du verger est obligatoire.");
+        }
+        if (surface <= 0) {
+            throw new RegleMetierException("La superficie doit être un nombre positif.");
+        }
+        if (nombreArbres < 1) {
+            throw new RegleMetierException("Le nombre d'arbres doit être au moins 1.");
+        }
+    }
+
+    /** Modification des informations par l'agriculteur (fiche 2.4.3). */
+    public void modifierInformations(String nom, String localisation, double surface, int nombreArbres,
+                                     String variete, double latitude, double longitude, LocalDateTime horodatage) {
+        verifier(nom, surface, nombreArbres);
+        this.nom = nom;
+        this.localisation = localisation;
+        this.surface = surface;
+        this.nombreArbres = nombreArbres;
+        this.variete = variete;
+        this.latitude = latitude;
+        this.longitude = longitude;
+        this.dateMiseAJour = horodatage;
+    }
 
     /** UML : modifierStatut(statut) — appelé quand le chef d'équipe saisit l'avancement. */
     public void modifierStatut(StatutVerger nouveauStatut, LocalDateTime horodatage) {

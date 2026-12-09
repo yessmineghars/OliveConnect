@@ -1,6 +1,7 @@
 package tn.isims.oliveconnect.signalements.modele;
 
 import java.time.LocalDateTime;
+import tn.isims.oliveconnect.commun.Identifiable;
 import tn.isims.oliveconnect.commun.RegleMetierException;
 import tn.isims.oliveconnect.commun.TransitionInterditeException;
 
@@ -10,7 +11,7 @@ import tn.isims.oliveconnect.commun.TransitionInterditeException;
  * ⚠ Ajouts : latitude, longitude, photo, responsableId (prise en charge), decision, dateTraitement ;
  *   statut typé par l'énumération StatutSignalement.
  */
-public class Signalement {
+public class Signalement implements Identifiable {
 
     /** Identifiant unique. */
     private Long id;

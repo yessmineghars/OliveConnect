@@ -1,9 +1,12 @@
 package tn.isims.oliveconnect.pressoirs.modele;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
+
+import tn.isims.oliveconnect.commun.Identifiable;
 import tn.isims.oliveconnect.commun.RegleMetierException;
 
 /** Pressoir de la coopérative. ⚠ Ajout : localisation. */
-public class Pressoir {
+public class Pressoir implements Identifiable {
 
     /** Identifiant unique. */
     private Long id;
@@ -25,7 +28,8 @@ public class Pressoir {
 
     // ---------- Comportement métier ----------
 
-    /** UML : getCapaciteDisponible(). */
+    /** UML : getCapaciteDisponible(). Caché du JSON (doublon de capaciteDisponibleKg). */
+    @JsonIgnore
     public double getCapaciteDisponible() {
         return capaciteDisponibleKg;
     }

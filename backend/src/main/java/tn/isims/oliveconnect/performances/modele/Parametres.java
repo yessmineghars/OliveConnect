@@ -2,6 +2,7 @@ package tn.isims.oliveconnect.performances.modele;
 
 import java.util.ArrayList;
 import java.util.List;
+import tn.isims.oliveconnect.commun.Identifiable;
 import tn.isims.oliveconnect.commun.RegleMetierException;
 import tn.isims.oliveconnect.vergers.modele.NiveauMat;
 
@@ -9,7 +10,7 @@ import tn.isims.oliveconnect.vergers.modele.NiveauMat;
  * ⚠ Classe ajoutée : seuils paramétrables par l'administrateur (fiche 2.4.11)
  * et liste des variétés proposées.
  */
-public class Parametres {
+public class Parametres implements Identifiable {
 
     /** Identifiant (un seul jeu de paramètres). */
     private Long id;

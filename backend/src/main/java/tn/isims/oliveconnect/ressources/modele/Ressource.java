@@ -2,6 +2,7 @@ package tn.isims.oliveconnect.ressources.modele;
 
 import java.time.LocalDateTime;
 import java.util.Set;
+import tn.isims.oliveconnect.commun.Identifiable;
 import tn.isims.oliveconnect.commun.RegleMetierException;
 import tn.isims.oliveconnect.commun.TransitionInterditeException;
 
@@ -11,7 +12,7 @@ import tn.isims.oliveconnect.commun.TransitionInterditeException;
  * Chaque sous-classe fournit SON diagramme d'états (polymorphisme).
  * ⚠ Ajout : dateMiseAJour.
  */
-public abstract class Ressource {
+public abstract class Ressource implements Identifiable {
 
     /** Identifiant unique. */
     private Long id;

@@ -1,9 +1,10 @@
 package tn.isims.oliveconnect.comptes.modele;
 
 import java.time.LocalDateTime;
+import tn.isims.oliveconnect.commun.Identifiable;
 
 /** ⚠ Classe ajoutée : journal des opérations sur les comptes (exigence de la fiche 2.4.16). */
-public class JournalComptes {
+public class JournalComptes implements Identifiable {
 
     /** Identifiant unique. */
     private Long id;

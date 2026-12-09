@@ -1,6 +1,7 @@
 package tn.isims.oliveconnect.pressoirs.modele;
 
 import java.time.LocalDateTime;
+import tn.isims.oliveconnect.commun.Identifiable;
 import tn.isims.oliveconnect.commun.RegleMetierException;
 import tn.isims.oliveconnect.ressources.modele.Benne;
 
@@ -10,7 +11,7 @@ import tn.isims.oliveconnect.ressources.modele.Benne;
  * « enregistre » ResponsablePressoir.
  * ⚠ Ajouts : etatSanitaire, tauxImpuretes, conforme, commentaire.
  */
-public class ReceptionOlives {
+public class ReceptionOlives implements Identifiable {
 
     /** Identifiant unique. */
     private Long id;

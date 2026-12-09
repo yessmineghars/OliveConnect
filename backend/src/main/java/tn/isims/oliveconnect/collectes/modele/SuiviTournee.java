@@ -1,13 +1,15 @@
 package tn.isims.oliveconnect.collectes.modele;
 
 import java.time.LocalDateTime;
+import com.fasterxml.jackson.annotation.JsonIgnore;
+import tn.isims.oliveconnect.commun.Identifiable;
 
 /**
  * Historique d'une tournée (association « possède » avec Tournee) :
  * une ligne par changement de statut ou par étape.
  * ⚠ Ajout : etape (« Verger terminé », « Départ vers le pressoir »).
  */
-public class SuiviTournee {
+public class SuiviTournee implements Identifiable {
 
     /** Identifiant unique. */
     private Long idSuivi;
@@ -36,8 +38,19 @@ public class SuiviTournee {
         this.etape = etape;
     }
 
+    // ---------- Identifiable ----------
+
+    /** Clé générique utilisée par les dépôts : c'est l'attribut UML idSuivi. */
+    @Override
+    public Long getId() { return idSuivi; }
+
+    @Override
+    public void setId(Long id) { this.idSuivi = id; }
+
     // ---------- Accesseurs ----------
 
+    /** Nom UML ; caché du JSON, qui expose déjà « id ». */
+    @JsonIgnore
     public Long getIdSuivi() { return idSuivi; }
     public void setIdSuivi(Long idSuivi) { this.idSuivi = idSuivi; }
 

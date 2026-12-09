@@ -1,9 +1,10 @@
 package tn.isims.oliveconnect.signalements.modele;
 
 import java.time.LocalDateTime;
+import tn.isims.oliveconnect.commun.Identifiable;
 
 /** Historique du traitement d'une alerte (association « historise »). */
-public class SuiviSignalement {
+public class SuiviSignalement implements Identifiable {
 
     /** Identifiant unique. */
     private Long id;

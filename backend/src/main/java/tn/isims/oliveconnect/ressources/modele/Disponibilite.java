@@ -1,10 +1,11 @@
 package tn.isims.oliveconnect.ressources.modele;
 
 import java.time.LocalDate;
+import tn.isims.oliveconnect.commun.Identifiable;
 import tn.isims.oliveconnect.commun.RegleMetierException;
 
 /** Période d'indisponibilité d'une ressource (panne, absence) — association Ressource 1 — * Disponibilite. */
-public class Disponibilite {
+public class Disponibilite implements Identifiable {
 
     /** Identifiant unique. */
     private Long id;

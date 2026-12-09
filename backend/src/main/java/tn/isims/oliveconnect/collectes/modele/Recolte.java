@@ -2,6 +2,7 @@ package tn.isims.oliveconnect.collectes.modele;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import tn.isims.oliveconnect.commun.Identifiable;
 import tn.isims.oliveconnect.commun.RegleMetierException;
 import tn.isims.oliveconnect.commun.TransitionInterditeException;
 
@@ -11,7 +12,7 @@ import tn.isims.oliveconnect.commun.TransitionInterditeException;
  * « regroupe » Tournee 0..1 (tourneeId).
  * ⚠ Ajouts : dateDeclaration, motifRefus, dateDecision, nbBennes, motifNonRecolte, dateMiseAJour.
  */
-public class Recolte {
+public class Recolte implements Identifiable {
 
     /** Identifiant unique. */
     private Long id;

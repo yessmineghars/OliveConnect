@@ -2,6 +2,7 @@ package tn.isims.oliveconnect.collectes.modele;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import tn.isims.oliveconnect.commun.Identifiable;
 import tn.isims.oliveconnect.commun.RegleMetierException;
 import tn.isims.oliveconnect.commun.StatutDemande;
 import tn.isims.oliveconnect.commun.TransitionInterditeException;
@@ -10,7 +11,7 @@ import tn.isims.oliveconnect.commun.TransitionInterditeException;
  * ⚠ Classe ajoutée : demande de modification ou d'annulation d'une récolte
  * par l'agriculteur (fiche 2.4.6, « extend » Demande de modification / de suppression).
  */
-public class DemandeModification {
+public class DemandeModification implements Identifiable {
 
     /** Identifiant unique. */
     private Long id;
