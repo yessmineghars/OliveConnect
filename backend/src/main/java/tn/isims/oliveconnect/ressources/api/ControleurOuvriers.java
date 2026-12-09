@@ -34,7 +34,7 @@ public class ControleurOuvriers {
 
     @GetMapping
     public List<Ressource> lister() {
-        courant.get();
+        courant.exigerPersonnel();
         return ouvriers.lister();
     }
 

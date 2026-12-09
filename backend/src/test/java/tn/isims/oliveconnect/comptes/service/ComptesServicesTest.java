@@ -6,6 +6,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import tn.isims.oliveconnect.Montage;
+import tn.isims.oliveconnect.commun.ConflitException;
 import tn.isims.oliveconnect.commun.RegleMetierException;
 import tn.isims.oliveconnect.comptes.modele.Administrateur;
 import tn.isims.oliveconnect.comptes.modele.Agriculteur;
@@ -79,6 +80,29 @@ class ComptesServicesTest {
         assertTrue(m.chiffreur.matches("MonOlive2026", cree.compte().getMotDePasse())); // mais c'est bien celui choisi
         assertNull(d.getMotDePasse());                                  // effacé de la demande
         assertThrows(RegleMetierException.class, () -> m.gComptes.validerInscription(ADMIN, d.getId()));
+    }
+
+    @Test
+    @DisplayName("Inscription A1 : demande déjà en attente → conflit avec son numéro ; E2 : e-mail ou CIN déjà liés à un compte")
+    void inscriptionEnDouble() {
+        m.compte(2L, new Agriculteur("Trabelsi", "Moez", "m.trabelsi", "x", "moez@exemple.tn", "98000000"));
+        DonneesInscription mounir = new DonneesInscription("Trabelsi", "Mounir", "12345678", "98111222",
+                "mounir@exemple.tn", "Route de Tunis, Sfax", 2, "Agareb", "MonOlive2026");
+        DemandeInscription d = m.gComptes.deposerInscription(mounir);
+
+        // A1 : la même personne redépose → on lui indique sa demande en attente
+        ConflitException enAttente = assertThrows(ConflitException.class, () -> m.gComptes.deposerInscription(mounir));
+        assertEquals(d.getId(), enAttente.getIdExistant());
+        assertTrue(enAttente.getMessage().contains("09/12/2026"));
+
+        // E2 : e-mail déjà utilisé par un compte
+        assertThrows(ConflitException.class, () -> m.gComptes.deposerInscription(new DonneesInscription("Trabelsi", "Moez",
+                "87654321", "98000000", "moez@exemple.tn", "Route de Tunis, Sfax", 1, "Agareb", "MonOlive2026")));
+
+        // E2 : CIN d'une demande acceptée (donc d'un compte)
+        m.gComptes.validerInscription(ADMIN, d.getId());
+        assertThrows(ConflitException.class, () -> m.gComptes.deposerInscription(new DonneesInscription("Trabelsi", "Mounir",
+                "12345678", "98111222", "autre@exemple.tn", "Route de Tunis, Sfax", 2, "Agareb", "MonOlive2026")));
     }
 
     @Test

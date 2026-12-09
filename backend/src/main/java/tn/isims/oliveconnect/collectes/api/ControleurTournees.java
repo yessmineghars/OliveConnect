@@ -1,7 +1,9 @@
 package tn.isims.oliveconnect.collectes.api;
 
 import java.time.LocalDate;
+import java.util.Comparator;
 import java.util.List;
+import java.util.Objects;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -19,7 +21,14 @@ import tn.isims.oliveconnect.collectes.service.GestionnaireRecoltes;
 import tn.isims.oliveconnect.collectes.service.GestionnaireSuivi;
 import tn.isims.oliveconnect.collectes.service.VerificationPlanification;
 import tn.isims.oliveconnect.commun.api.UtilisateurCourant;
+import tn.isims.oliveconnect.collectes.modele.Recolte;
+import tn.isims.oliveconnect.collectes.modele.SuiviTournee;
+import tn.isims.oliveconnect.comptes.modele.Agriculteur;
 import tn.isims.oliveconnect.comptes.modele.ResponsableCollecte;
+import tn.isims.oliveconnect.comptes.modele.Utilisateur;
+import tn.isims.oliveconnect.comptes.service.GestionnaireComptes;
+import tn.isims.oliveconnect.pressoirs.service.BenneAReceptionner;
+import tn.isims.oliveconnect.pressoirs.service.GestionnairePressoirs;
 import tn.isims.oliveconnect.echangesxml.meteo.PrevisionMeteo;
 import tn.isims.oliveconnect.echangesxml.meteo.SimulateurMeteo;
 import tn.isims.oliveconnect.pressoirs.service.GestionnaireReceptions;
@@ -41,12 +50,17 @@ public class ControleurTournees {
     private final GestionnaireSuivi suivi;
     private final GestionnaireAffectations affectations;
     private final GestionnaireReceptions receptions;
+    private final GestionnairePressoirs pressoirs;
+    private final GestionnaireComptes comptes;
     private final SimulateurMeteo meteo;
     private final UtilisateurCourant courant;
 
     public ControleurTournees(GestionnaireDemandes demandes, GestionnaireRecoltes recoltes, GestionnaireSuivi suivi,
                               GestionnaireAffectations affectations, GestionnaireReceptions receptions,
+                              GestionnairePressoirs pressoirs, GestionnaireComptes comptes,
                               SimulateurMeteo meteo, UtilisateurCourant courant) {
+        this.pressoirs = pressoirs;
+        this.comptes = comptes;
         this.demandes = demandes;
         this.recoltes = recoltes;
         this.suivi = suivi;
@@ -59,13 +73,34 @@ public class ControleurTournees {
     /** ?vue=avenir (planifiées et en cours, par défaut) ou ?vue=historique (terminées et annulées). */
     @GetMapping("/tournees")
     public List<Tournee> lister(@RequestParam(defaultValue = "avenir") String vue) {
-        courant.get();
+        courant.exigerPersonnel();
         return "historique".equals(vue) ? demandes.historiqueTournees() : demandes.tourneesAVenir();
+    }
+
+    /** Fiche 2.4.7 : les tournées qui passent par MES vergers, avec seulement MES récoltes. */
+    @GetMapping("/tournees/mes")
+    public List<TourneeAgriculteur> mesTournees() {
+        Long agriculteurId = courant.exiger(Agriculteur.class).getId();
+        List<Recolte> miennes = recoltes.mesRecoltes(agriculteurId).stream().filter(r -> r.getTourneeId() != null).toList();
+        return miennes.stream().map(Recolte::getTourneeId).distinct()
+                .map(demandes::consulterTournee)
+                .sorted(Comparator.comparing(Tournee::getDate).reversed())
+                .map(t -> {
+                    Utilisateur chef = comptes.consulter(t.getChefEquipeId());
+                    SuiviTournee derniere = suivi.historique(t.getId()).stream()
+                            .max(Comparator.comparing(SuiviTournee::getDateMiseAJour)).orElse(null);
+                    return new TourneeAgriculteur(t, pressoirs.consulter(t.getPressoirId()).getNom(),
+                            chef.getPrenom() + " " + chef.getNom(),
+                            miennes.stream().filter(r -> r.getTourneeId().equals(t.getId())).toList(),
+                            derniere,
+                            receptions.bennesDeTournee(t.getId()).stream().map(BenneAReceptionner::reception)
+                                    .filter(Objects::nonNull).toList());
+                }).toList();
     }
 
     @GetMapping("/tournees/{id}")
     public DetailTournee detail(@PathVariable Long id) {
-        courant.get();
+        courant.exigerPersonnel();
         return new DetailTournee(demandes.consulterTournee(id), recoltes.recoltesDeLaTournee(id),
                 affectations.ressourcesDeLaTournee(id), suivi.historique(id), receptions.bennesDeTournee(id));
     }

@@ -48,7 +48,7 @@
         <p>Agriculteur adhérent de la coopérative ? Créez votre demande : votre compte sera activé après validation par l'administrateur.</p>
       </div>
 
-      <form id="form-inscription" class="carte-ui apparition" style="animation-delay:.1s" aria-describedby="note-obligatoire">
+      <form id="form-inscription" method="post" class="carte-ui apparition" style="animation-delay:.1s" aria-describedby="note-obligatoire">
         <p id="note-obligatoire" class="aide-champ">Les champs marqués <span class="obligatoire">*</span> sont obligatoires.</p>
 
         <fieldset>
@@ -167,8 +167,7 @@
 
   <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
   <script src="js/commun.js"></script>
-  <script src="js/donnees-factices.js"></script>
-  <script src="js/magasin.js"></script>
+  <script src="js/api.js"></script>
   <script src="js/validation.js"></script>
   <script src="js/inscription.js"></script>
 </body>

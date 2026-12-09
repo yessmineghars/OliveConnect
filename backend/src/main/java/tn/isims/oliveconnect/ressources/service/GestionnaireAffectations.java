@@ -162,6 +162,16 @@ public class GestionnaireAffectations {
 
     // ------------------------------------------------------------ indisponibilités et impact (2.4.14)
 
+    /** Toutes les affectations (calendrier des ressources). */
+    public List<Affectation> toutesLesAffectations() {
+        return affectations.lister();
+    }
+
+    /** Toutes les périodes d'indisponibilité (calendrier des ressources). */
+    public List<Disponibilite> toutesLesIndisponibilites() {
+        return disponibilites.lister();
+    }
+
     /** Historique des affectations d'une ressource (la plus récente d'abord). */
     public List<Affectation> affectationsDe(Long ressourceId) {
         return affectations.rechercherParRessource(ressourceId).stream()

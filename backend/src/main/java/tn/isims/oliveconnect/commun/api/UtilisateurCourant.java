@@ -7,6 +7,7 @@ import org.springframework.stereotype.Component;
 import tn.isims.oliveconnect.commun.AccesRefuseException;
 import tn.isims.oliveconnect.commun.NonConnecteException;
 import tn.isims.oliveconnect.comptes.depot.DepotUtilisateurs;
+import tn.isims.oliveconnect.comptes.modele.Agriculteur;
 import tn.isims.oliveconnect.comptes.modele.Utilisateur;
 
 /**
@@ -34,6 +35,19 @@ public class UtilisateurCourant {
 
     public Long id() {
         return get().getId();
+    }
+
+    /**
+     * Un membre du PERSONNEL de la coopérative (tous les profils sauf Agriculteur), sinon 403.
+     * Règle de l'énoncé : un agriculteur ne voit que SES données ; or une tournée, une réception
+     * ou la liste des ouvriers contiennent les données des autres.
+     */
+    public Utilisateur exigerPersonnel() {
+        Utilisateur u = get();
+        if (u instanceof Agriculteur) {
+            throw new AccesRefuseException("Réservé au personnel de la coopérative.");
+        }
+        return u;
     }
 
     /** L'utilisateur connecté, qui doit avoir ce profil (sinon erreur 403). */

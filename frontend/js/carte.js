@@ -153,9 +153,16 @@ function brancherSelecteurPosition(idCarte, champLat, champLng, boutonGps) {
 /* ---------------------------------------------------------------------
    Initialisation de la page d'accueil (seulement si la page contient la carte publique)
    --------------------------------------------------------------------- */
-document.addEventListener("DOMContentLoaded", () => {
+document.addEventListener("DOMContentLoaded", async () => {
   if (!document.getElementById("carte-vergers")) return;   // carte.js est aussi utilisé dans les espaces
-  const vergers = Magasin.lire("vergers");   // étape 5 : remplacé par un appel à l'API
+  let vergers;
+  try {
+    vergers = await Api.lire("/api/vergers");               // adresse publique : pas besoin d'être connecté
+  } catch (e) {
+    document.getElementById("compteur-resultats").textContent = e.message;
+    afficherToast("Vergers indisponibles", e.message, "erreur");
+    return;
+  }
   document.getElementById("nb-vergers").textContent = vergers.length;
 
   const zoneListe = document.getElementById("liste-vergers");

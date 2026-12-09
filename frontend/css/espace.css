@@ -86,6 +86,8 @@
   display: grid;
   place-items: center;
 }
+/* « display: grid » ci-dessus l'emporterait sur l'attribut hidden : on le rétablit */
+.pastille-compteur[hidden] { display: none; }
 .profil-utilisateur { display: none; text-align: right; line-height: 1.2; font-size: .85rem; }
 .profil-utilisateur span { color: var(--gris); font-size: .78rem; }
 

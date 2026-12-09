@@ -59,7 +59,7 @@ public class ControleurReceptions {
     /** Bon de réception. */
     @GetMapping("/{id}")
     public ReceptionOlives consulter(@PathVariable Long id) {
-        courant.get();
+        courant.exigerPersonnel();
         return receptions.consulter(id);
     }
 

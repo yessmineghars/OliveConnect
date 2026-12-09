@@ -22,6 +22,10 @@ import tn.isims.oliveconnect.comptes.service.GestionnaireComptes;
 @RequestMapping("/api")
 public class ControleurComptes {
 
+    /** ⚠ Une ligne de l'annuaire : seulement le nom et le profil (ni e-mail, ni téléphone, ni identifiant). */
+    public record Personne(Long id, String prenom, String nom, String profil, boolean actif) {
+    }
+
     private final GestionnaireComptes comptes;
     private final UtilisateurCourant courant;
 
@@ -34,6 +38,18 @@ public class ControleurComptes {
     @GetMapping("/moi")
     public Utilisateur moi() {
         return courant.get();
+    }
+
+    /**
+     * ⚠ Ajouté à l'étape 5 : les écrans du personnel affichent des NOMS (chef d'équipe d'une tournée,
+     * auteur d'une alerte…). Réservé au personnel ; la liste complète des comptes reste à l'administrateur.
+     */
+    @GetMapping("/annuaire")
+    public List<Personne> annuaire() {
+        courant.exigerPersonnel();
+        return comptes.lister().stream()
+                .map(u -> new Personne(u.getId(), u.getPrenom(), u.getNom(), u.getProfil(), u.isActif()))
+                .toList();
     }
 
     @GetMapping("/comptes")

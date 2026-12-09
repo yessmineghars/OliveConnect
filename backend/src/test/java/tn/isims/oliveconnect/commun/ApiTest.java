@@ -99,6 +99,52 @@ class ApiTest {
     }
 
     @Test
+    @DisplayName("Un agriculteur ne voit que SES données : tournées, réceptions et ouvriers → 403 ; /api/tournees/mes → ses récoltes seulement")
+    void agriculteurVoitSeulementSesDonnees() throws Exception {
+        for (String adresse : new String[] {"/api/tournees", "/api/tournees/1", "/api/receptions/1", "/api/ouvriers", "/api/ressources"}) {
+            mvc.perform(get(adresse).with(user("agri1")))
+                    .andExpect(status().isForbidden())
+                    .andExpect(jsonPath("$.code").value("ACCES_REFUSE"));
+        }
+        // La tournée n°1 passe par la récolte 3 (verger 4, agri1) et la récolte 4 (verger 9, agri2)
+        mvc.perform(get("/api/tournees/mes").with(user("agri1")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[?(@.tournee.id == 1)].mesRecoltes.length()").value(1))
+                .andExpect(jsonPath("$[?(@.tournee.id == 1)].mesRecoltes[0].id").value(3))
+                .andExpect(jsonPath("$[?(@.tournee.id == 1)].chefEquipe").value("Hedi Jemli"))
+                .andExpect(jsonPath("$[?(@.tournee.id == 1)].pressoir").value("Pressoir Nord"));
+        mvc.perform(get("/api/tournees/1").with(user("collecte"))).andExpect(status().isOk());
+    }
+
+    @Test
+    @DisplayName("Étape 5 : annuaire, calendrier des ressources et indicateurs — réservés au personnel")
+    void adressesDeLEtape5() throws Exception {
+        // Annuaire : des noms et des profils, jamais d'e-mail ni de mot de passe ; interdit à l'agriculteur
+        mvc.perform(get("/api/annuaire").with(user("collecte")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[?(@.id == 4)].prenom").value("Hedi"))
+                .andExpect(jsonPath("$[0].email").doesNotExist())
+                .andExpect(jsonPath("$[0].motDePasse").doesNotExist());
+        mvc.perform(get("/api/annuaire").with(user("agri1"))).andExpect(status().isForbidden());
+
+        // Calendrier : ressources + affectations + indisponibilités en une seule réponse
+        mvc.perform(get("/api/ressources/calendrier").with(user("logistique")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.ressources").isArray())
+                .andExpect(jsonPath("$.affectations").isArray())
+                .andExpect(jsonPath("$.indisponibilites").isArray());
+        mvc.perform(get("/api/ressources/calendrier").with(user("agri1"))).andExpect(status().isForbidden());
+
+        // Indicateurs : responsable de collecte et administrateur seulement
+        mvc.perform(get("/api/indicateurs").with(user("admin")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.totalRecolteKg").isNumber())
+                .andExpect(jsonPath("$.parStatut.length()").value(7));
+        mvc.perform(get("/api/indicateurs").with(user("collecte"))).andExpect(status().isOk());
+        mvc.perform(get("/api/indicateurs").with(user("chef"))).andExpect(status().isForbidden());
+    }
+
+    @Test
     @DisplayName("GET /api/moi : le mot de passe n'apparaît jamais dans le JSON")
     void motDePasseCache() throws Exception {
         mvc.perform(get("/api/moi").with(user("agri1")))

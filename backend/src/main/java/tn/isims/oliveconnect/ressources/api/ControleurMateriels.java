@@ -38,13 +38,13 @@ public class ControleurMateriels {
 
     @GetMapping
     public List<Ressource> lister() {
-        courant.get();
+        courant.exigerPersonnel();
         return materiels.lister();
     }
 
     @GetMapping("/approvisionnements")
     public List<Materiel> approvisionnements() {
-        courant.get();
+        courant.exigerPersonnel();
         return materiels.approvisionnements();
     }
 

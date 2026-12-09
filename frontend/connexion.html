@@ -21,7 +21,7 @@
       <img src="img/logo.svg" alt=""><span>Olive<b>Connect</b></span>
     </a>
 
-    <form id="form-connexion" class="carte-ui apparition">
+    <form id="form-connexion" method="post" class="carte-ui apparition">
       <h1>Connexion</h1>
       <p class="aide-champ" style="margin-bottom:1rem">Accédez à votre espace OliveConnect.</p>
       <div class="champ">
@@ -46,7 +46,6 @@
       <h2>Comptes de démonstration</h2>
       <p class="aide-champ">Mot de passe de tous les comptes : <strong>olive2026</strong>. Cliquez sur un compte pour remplir le formulaire.</p>
       <div id="liste-comptes" class="liste-comptes"></div>
-      <button type="button" id="bouton-reinitialiser" class="btn btn-contour btn-petit" style="margin-top:.75rem">Réinitialiser les données de démonstration</button>
     </section>
   </main>
 
@@ -61,8 +60,7 @@
 
   <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
   <script src="js/commun.js"></script>
-  <script src="js/donnees-factices.js"></script>
-  <script src="js/magasin.js"></script>
+  <script src="js/api.js"></script>
   <script src="js/referentiels.js"></script>
   <script src="js/session.js"></script>
   <script src="js/validation.js"></script>

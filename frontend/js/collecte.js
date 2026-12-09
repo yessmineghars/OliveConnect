@@ -7,28 +7,33 @@
      2.4.9  Gérer les récoltes (tournées)   → vue « tournees »
             Carte des vergers               → vue « carte »
             Tableau de bord                 → vue « indicateurs » (js/indicateurs.js)
-   Les règles (transitions, disponibilités, capacité) sont dans js/regles-metier.js.
+   Étape 5 : les données viennent du serveur ; les règles (transitions,
+   disponibilités, capacité, météo) sont appliquées par le serveur Java
+   (GestionnaireDemandes, GestionnaireSignalements…). L'écran affiche ses réponses.
    ===================================================================== */
 
 /** Ordre d'affichage des demandes : urgentes d'abord, puis par date souhaitée. */
 const parPriorite = (a, b) => (b.prioritaire - a.prioritaire) || a.dateSouhaitee.localeCompare(b.dateSouhaitee);
 
-const nbDemandesModif = () => Magasin.lire("demandesModification").filter(d => d.statut === "EN_ATTENTE").length;
+/** Badge de maturité d'un verger (connu grâce à chargerNoms, dans espace.js). */
+function badgeMaturite(vergerId) {
+  const v = vergerConnu(vergerId);
+  return v ? `<span class="badge badge-${v.niveauMaturite}">${NIVEAU_MAT[v.niveauMaturite].libelle}</span>` : "—";
+}
 
 /* =====================================================================
    Accueil : résumé chiffré
    ===================================================================== */
 Espace.enregistrer("accueil", {
-  resume(zone) {
-    const recoltes = Magasin.lire("recoltes");
-    const attente = recoltes.filter(r => r.statut === "EN_ATTENTE");
-    const alertes = Magasin.lire("signalements").filter(s => s.statut === "NOUVELLE").length;
-    const duJour = Magasin.lire("tournees").filter(t => t.date === aujourdhui() && t.statut !== "ANNULEE").length;
+  async resume(zone) {
+    const [demandes, modifs, alertes, tournees] = await Promise.all([
+      Api.lire("/api/demandes"), Api.lire("/api/demandes-modification"),
+      Api.lire("/api/alertes"), Api.lire("/api/tournees?vue=avenir")]);
     zone.innerHTML = `<div class="tuiles">
-      <div class="tuile"><div class="valeur">${attente.length}</div><div class="libelle">Demandes en attente (dont ${attente.filter(r => r.prioritaire).length} urgente(s))</div></div>
-      <div class="tuile"><div class="valeur">${nbDemandesModif()}</div><div class="libelle">Demandes de modification / annulation</div></div>
-      <div class="tuile"><div class="valeur">${alertes}</div><div class="libelle">Nouvelles alertes</div></div>
-      <div class="tuile"><div class="valeur">${duJour}</div><div class="libelle">Tournées aujourd'hui</div></div>
+      <div class="tuile"><div class="valeur">${demandes.length}</div><div class="libelle">Demandes en attente (dont ${demandes.filter(r => r.prioritaire).length} urgente(s))</div></div>
+      <div class="tuile"><div class="valeur">${modifs.length}</div><div class="libelle">Demandes de modification / annulation</div></div>
+      <div class="tuile"><div class="valeur">${alertes.filter(s => s.statut === "NOUVELLE").length}</div><div class="libelle">Nouvelles alertes</div></div>
+      <div class="tuile"><div class="valeur">${tournees.filter(t => t.date === aujourdhui()).length}</div><div class="libelle">Tournées aujourd'hui</div></div>
     </div>`;
   }
 });
@@ -44,12 +49,13 @@ Espace.enregistrer("demandes", {
          <ul><li><strong>Accepter</strong> : la récolte devient « Validée » et pourra être intégrée à une tournée.</li>
          <li><strong>Refuser</strong> : le motif est obligatoire. L'agriculteur est prévenu dans les deux cas.</li>
          <li>L'onglet « Modifications / annulations » montre les anciennes et les nouvelles valeurs demandées.</li></ul>`,
-  afficher(conteneur) {
-    const enAttente = Magasin.lire("recoltes").filter(r => r.statut === "EN_ATTENTE").sort(parPriorite);
+  async afficher(conteneur) {
+    // GET /api/demandes : le serveur renvoie déjà les urgentes d'abord
+    const [enAttente, modifs] = await Promise.all([Api.lire("/api/demandes"), Api.lire("/api/demandes-modification")]);
     conteneur.innerHTML = `
       <div class="onglets" role="tablist">
         <button role="tab" data-onglet="recoltes" aria-selected="${ongletDemandes === "recoltes"}">Nouvelles demandes (${enAttente.length})</button>
-        <button role="tab" data-onglet="modifs" aria-selected="${ongletDemandes === "modifs"}">Modifications / annulations (${nbDemandesModif()})</button>
+        <button role="tab" data-onglet="modifs" aria-selected="${ongletDemandes === "modifs"}">Modifications / annulations (${modifs.length})</button>
       </div>
       <div id="zone-onglet"></div>`;
     conteneur.querySelectorAll("[data-onglet]").forEach(b => b.addEventListener("click", () => {
@@ -57,7 +63,7 @@ Espace.enregistrer("demandes", {
     }));
     const zone = conteneur.querySelector("#zone-onglet");
     if (ongletDemandes === "recoltes") afficherNouvellesDemandes(zone, enAttente);
-    else afficherDemandesModification(zone);
+    else await afficherDemandesModification(zone, modifs);
   }
 });
 
@@ -66,68 +72,50 @@ function afficherNouvellesDemandes(zone, demandes) {
   zone.innerHTML = `<div class="tableau-conteneur"><table class="tableau">
     <caption class="visuellement-cache">Demandes de récolte en attente</caption>
     <thead><tr><th>Verger</th><th>Agriculteur</th><th>Type</th><th>Quantité</th><th>Date souhaitée</th><th>Maturité</th><th>Actions</th></tr></thead>
-    <tbody>${demandes.map(r => {
-      const v = Magasin.trouver("vergers", r.vergerId);
-      return `<tr class="${r.prioritaire ? "prioritaire" : ""}">
-        <td><strong>${echapper(v?.nom ?? "—")}</strong><br><span class="aide-champ">${echapper(r.variete)}</span></td>
-        <td>${echapper(nomUtilisateur(v?.agriculteurId))}</td>
+    <tbody>${demandes.map(r => `<tr class="${r.prioritaire ? "prioritaire" : ""}">
+        <td><strong>${echapper(nomVerger(r.vergerId))}</strong><br><span class="aide-champ">${echapper(r.variete)}</span></td>
+        <td>${echapper(nomUtilisateur(r.agriculteurId))}</td>
         <td>${badgeStatut(TYPE_RECOLTE, r.type)}${r.motifUrgence ? `<br><span class="aide-champ">${echapper(r.motifUrgence)}</span>` : ""}</td>
         <td>${kg(r.quantiteEstimee)}</td>
         <td>${formaterDate(r.dateSouhaitee)}</td>
-        <td>${v ? `<span class="badge badge-${v.niveauMaturite}">${NIVEAU_MAT[v.niveauMaturite].libelle}</span>` : "—"}</td>
+        <td>${badgeMaturite(r.vergerId)}</td>
         <td><div class="actions">
           <button class="btn btn-principal btn-petit" data-accepter="${r.id}">Accepter</button>
           <button class="btn btn-contour btn-petit" data-refuser="${r.id}">Refuser</button>
-        </div></td></tr>`;
-    }).join("")}</tbody></table></div>`;
-  zone.querySelectorAll("[data-accepter]").forEach(b => b.addEventListener("click", () => accepterDemande(Number(b.dataset.accepter))));
-  zone.querySelectorAll("[data-refuser]").forEach(b => b.addEventListener("click", () => refuserDemande(Number(b.dataset.refuser))));
+        </div></td></tr>`).join("")}</tbody></table></div>`;
+  zone.querySelectorAll("[data-accepter]").forEach(b => b.addEventListener("click", () => accepterDemande(demandes.find(r => r.id === Number(b.dataset.accepter)))));
+  zone.querySelectorAll("[data-refuser]").forEach(b => b.addEventListener("click", () => refuserDemande(demandes.find(r => r.id === Number(b.dataset.refuser)))));
 }
 
-/** E2 : la demande a pu changer entre-temps (annulée par l'agriculteur…). */
-function demandeToujoursEnAttente(id) {
-  const r = Magasin.trouver("recoltes", id);
-  if (r.statut !== "EN_ATTENTE") {
-    afficherToast("Demande déjà traitée", `Cette demande est maintenant « ${STATUT_RECOLTE[r.statut].libelle} ».`, "erreur");
-    Espace.rafraichir();
-    return null;
-  }
-  return r;
-}
-
-function accepterDemande(id) {
-  const r = demandeToujoursEnAttente(id);
-  if (!r) return;
-  changerStatutRecolte(id, "VALIDEE", { dateDecision: maintenant() });
-  Magasin.notifier(agriculteurDeRecolte(r), `Votre demande de récolte (${nomVerger(r.vergerId)}) a été acceptée. Elle sera intégrée à une tournée.`);
-  afficherToast("Demande acceptée", `${echapper(nomVerger(r.vergerId))} peut maintenant être planifié.`);
+/** E2 (demande annulée entre-temps…) : le serveur refuse avec un message, affiché par tenter(). */
+async function accepterDemande(r) {
+  const ok = await tenter(() => Api.envoyer(`/api/demandes/${r.id}/acceptation`), "Demande déjà traitée");
+  if (ok) afficherToast("Demande acceptée", `${echapper(nomVerger(r.vergerId))} peut maintenant être planifié.`);
   Espace.rafraichir();
 }
 
-function refuserDemande(id) {
-  const r = demandeToujoursEnAttente(id);
-  if (!r) return;
+function refuserDemande(r) {
   ouvrirFormulaire("Refuser la demande", `
     <p>Demande du verger <strong>${echapper(nomVerger(r.vergerId))}</strong> (${kg(r.quantiteEstimee)}).</p>
     <div class="champ"><label for="refus-motif">Motif du refus <span class="obligatoire">*</span></label>
       <textarea id="refus-motif" name="motif" rows="3"></textarea><div class="erreur-msg"></div></div>`,
   { "refus-motif": [Regles.obligatoire("Le motif du refus est obligatoire.")] },        // E1
-  d => {
-    if (!demandeToujoursEnAttente(id)) return;
-    changerStatutRecolte(id, "REFUSEE", { motifRefus: d.motif.trim(), dateDecision: maintenant() });
-    Magasin.notifier(agriculteurDeRecolte(r), `Votre demande de récolte (${nomVerger(r.vergerId)}) a été refusée : ${d.motif.trim()}`);
+  async d => {
+    try {
+      await Api.envoyer(`/api/demandes/${r.id}/refus`, { motif: d.motif.trim() });
+    } catch (e) { return e.message; }
     afficherToast("Demande refusée", "L'agriculteur a été prévenu.");
     Espace.rafraichir();
   });
 }
 
 /* ---------- A2 : demandes de modification / d'annulation ---------- */
-function afficherDemandesModification(zone) {
-  const demandes = Magasin.lire("demandesModification").filter(d => d.statut === "EN_ATTENTE")
-    .sort((a, b) => a.dateDemande.localeCompare(b.dateDemande));
+async function afficherDemandesModification(zone, demandes) {
   if (demandes.length === 0) { zone.innerHTML = blocVide("inbox", "Aucune demande de modification ou d'annulation."); return; }
-  zone.innerHTML = `<div class="liste-cartes">${demandes.map(dm => {
-    const r = Magasin.trouver("recoltes", dm.recolteId);
+  // Les récoltes concernées (anciennes valeurs) : GET /api/recoltes/{id}
+  const recoltes = await Promise.all(demandes.map(dm => Api.lire(`/api/recoltes/${dm.recolteId}`)));
+  zone.innerHTML = `<div class="liste-cartes">${demandes.map((dm, i) => {
+    const r = recoltes[i];
     const comparaison = dm.type === "ANNULATION" ? "<p><strong>Annulation demandée</strong></p>" : `
       <table class="tableau" style="font-size:.88rem;margin:.5rem 0">
         <thead><tr><th></th><th>Ancienne valeur</th><th>Nouvelle valeur</th></tr></thead>
@@ -153,52 +141,22 @@ function afficherDemandesModification(zone) {
   zone.querySelectorAll("[data-refuser-modif]").forEach(b => b.addEventListener("click", () => refuserDemandeModification(Number(b.dataset.refuserModif))));
 }
 
-function accepterDemandeModification(id) {
-  const dm = Magasin.trouver("demandesModification", id);
-  const r = Magasin.trouver("recoltes", dm.recolteId);
-  const t = r.tourneeId ? Magasin.trouver("tournees", r.tourneeId) : null;
-  // La règle de l'énoncé est revérifiée : plus rien n'est possible après le démarrage de la tournée
-  if (RECOLTE_FINALE_COLLECTE.includes(r.statut) || r.statut === "EN_COURS" || (t && t.statut !== "PLANIFIEE")) {
-    Magasin.modifier("demandesModification", id, { statut: "REFUSEE", motifRefus: "Tournée déjà démarrée ou récolte terminée.", dateDecision: maintenant() });
-    Magasin.notifier(dm.agriculteurId, `Votre demande sur ${nomVerger(r.vergerId)} ne peut plus être acceptée : la tournée a démarré.`);
-    afficherToast("Demande impossible", "La tournée a déjà démarré : la demande a été refusée automatiquement.", "erreur");
-    Espace.rafraichir();
-    return;
-  }
-  let message;
-  if (dm.type === "ANNULATION") {
-    changerStatutRecolte(r.id, "ANNULEE", { tourneeId: null });
-    message = `Votre demande d'annulation (${nomVerger(r.vergerId)}) a été acceptée : la récolte est annulée.`;
-  } else {
-    const changements = {};
-    if (dm.nouvelleQuantite) changements.quantiteEstimee = dm.nouvelleQuantite;
-    if (dm.nouvelleDate) changements.dateSouhaitee = dm.nouvelleDate;
-    // Une nouvelle date sur une récolte planifiée : elle sort de sa tournée et doit être replanifiée
-    if (dm.nouvelleDate && r.statut === "PLANIFIEE" && dm.nouvelleDate !== t?.date) {
-      changerStatutRecolte(r.id, "VALIDEE", { ...changements, tourneeId: null });
-    } else {
-      Magasin.modifier("recoltes", r.id, changements);
-    }
-    message = `Votre demande de modification (${nomVerger(r.vergerId)}) a été acceptée.`;
-  }
-  recalculerPoidsTournee(t?.id);
-  Magasin.modifier("demandesModification", id, { statut: "ACCEPTEE", dateDecision: maintenant() });
-  Magasin.notifier(dm.agriculteurId, message);
-  afficherToast("Demande acceptée", "La récolte a été mise à jour et l'agriculteur prévenu.");
+/** Le serveur revérifie la règle : si la tournée a démarré entre-temps, la demande est refusée automatiquement. */
+async function accepterDemandeModification(id) {
+  const dm = await tenter(() => Api.envoyer(`/api/demandes-modification/${id}/acceptation`));
+  if (dm?.statut === "ACCEPTEE") afficherToast("Demande acceptée", "La récolte a été mise à jour et l'agriculteur prévenu.");
+  if (dm?.statut === "REFUSEE") afficherToast("Demande impossible", `Refusée automatiquement : ${echapper(dm.motifRefus)}`, "erreur");
   Espace.rafraichir();
 }
 
-const RECOLTE_FINALE_COLLECTE = ["REFUSEE", "RECOLTEE", "ANNULEE"];
-
 function refuserDemandeModification(id) {
-  const dm = Magasin.trouver("demandesModification", id);
   ouvrirFormulaire("Refuser la demande", `
     <div class="champ"><label for="refus-modif">Motif du refus <span class="obligatoire">*</span></label>
       <textarea id="refus-modif" name="motif" rows="3"></textarea><div class="erreur-msg"></div></div>`,
-  { "refus-modif": [Regles.obligatoire("Le motif du refus est obligatoire.")] }, d => {
-    Magasin.modifier("demandesModification", id, { statut: "REFUSEE", motifRefus: d.motif.trim(), dateDecision: maintenant() });
-    const r = Magasin.trouver("recoltes", dm.recolteId);
-    Magasin.notifier(dm.agriculteurId, `Votre demande sur ${nomVerger(r.vergerId)} a été refusée : ${d.motif.trim()}`);
+  { "refus-modif": [Regles.obligatoire("Le motif du refus est obligatoire.")] }, async d => {
+    try {
+      await Api.envoyer(`/api/demandes-modification/${id}/refus`, { motif: d.motif.trim() });
+    } catch (e) { return e.message; }
     afficherToast("Demande refusée", "L'agriculteur a été prévenu.");
     Espace.rafraichir();
   });
@@ -216,6 +174,7 @@ const DECISIONS_ALERTE = {
 
 /** Alertes à mettre en évidence : maturité optimale ou gravité élevée. */
 const alerteImportante = s => s.type === "Maturité optimale" || s.gravite === "Élevée";
+const alerteOuverte = s => ["NOUVELLE", "EN_COURS"].includes(s.statut);
 
 Espace.enregistrer("alertes", {
   titre: "Alertes terrain",
@@ -223,14 +182,14 @@ Espace.enregistrer("alertes", {
          Les alertes de maturité optimale ou de gravité élevée ont une bordure rouge.</p>
          <ol><li>« Prendre en charge » : l'alerte passe « En cours » et vous est attribuée.</li>
          <li>« Saisir la décision » : récolte urgente, intervention, demande de précisions ou rejet, avec un commentaire.</li></ol>`,
-  afficher(conteneur) {
-    const alertes = Magasin.lire("signalements")
+  async afficher(conteneur) {
+    const alertes = (await Api.lire("/api/alertes"))
       .sort((a, b) => b.dateSignalement.localeCompare(a.dateSignalement) || a.type.localeCompare(b.type));
     conteneur.innerHTML = `
       <div class="pile">
         <div id="carte-alertes" class="carte-geo" style="min-height:300px"></div>
         ${alertes.length === 0 ? blocVide("siren", "Aucune alerte.") : `<div class="liste-cartes">${alertes.map(s => `
-          <article class="carte-ui element-liste" style="${alerteImportante(s) && ["NOUVELLE", "EN_COURS"].includes(s.statut) ? "box-shadow:inset 4px 0 0 var(--erreur),var(--ombre)" : ""}">
+          <article class="carte-ui element-liste" style="${alerteImportante(s) && alerteOuverte(s) ? "box-shadow:inset 4px 0 0 var(--erreur),var(--ombre)" : ""}">
             <div style="flex:1;min-width:220px">
               <h3>${echapper(s.type)} — ${echapper(nomVerger(s.vergerId))}</h3>
               <div class="details"><span>${formaterDate(s.dateSignalement)}</span><span>Gravité : ${echapper(s.gravite ?? "—")}</span>
@@ -246,7 +205,7 @@ Espace.enregistrer("alertes", {
       const groupe = L.featureGroup().addTo(carte);
       alertes.forEach(s => L.circleMarker([s.latitude, s.longitude], {
         radius: 9, weight: 2, color: "#fff",
-        fillColor: ["NOUVELLE", "EN_COURS"].includes(s.statut) ? "#9B2C2C" : "#5F6368", fillOpacity: .9
+        fillColor: alerteOuverte(s) ? "#9B2C2C" : "#5F6368", fillOpacity: .9
       }).bindPopup(`<h4>${echapper(s.type)}</h4>${echapper(nomVerger(s.vergerId))}<br>${badgeStatut(STATUT_SIGNALEMENT, s.statut)}`).addTo(groupe));
       if (alertes.length) carte.fitBounds(groupe.getBounds(), { padding: [40, 40], maxZoom: 12 });
     } else conteneur.querySelector("#carte-alertes").hidden = true;
@@ -255,10 +214,9 @@ Espace.enregistrer("alertes", {
   }
 });
 
-function detailAlerte(id) {
+async function detailAlerte(id) {
   const moi = Espace.utilisateur();
-  const s = Magasin.trouver("signalements", id);
-  const historique = Magasin.lire("suivisSignalement").filter(x => x.signalementId === id);
+  const [s, historique] = await Promise.all([Api.lire(`/api/alertes/${id}`), Api.lire(`/api/alertes/${id}/historique`)]);
   const priseParAutre = s.statut === "EN_COURS" && s.responsableId && s.responsableId !== moi.id;   // E1
   let boutons = "";
   if (s.statut === "NOUVELLE") boutons = `<button class="btn btn-principal" data-prendre>Prendre en charge</button>`;
@@ -275,12 +233,13 @@ function detailAlerte(id) {
     ${historique.length ? `<ul>${historique.map(x => `<li>${formaterDate(x.date)} — ${echapper(x.commentaire)}</li>`).join("")}</ul>` : "<p>Aucun traitement pour le moment.</p>"}`,
     boutons);
 
-  fenetre.querySelector("[data-prendre]")?.addEventListener("click", () => {
-    changerStatutSignalement(id, "EN_COURS", `Prise en charge par ${moi.prenom} ${moi.nom}.`, { responsableId: moi.id });
+  fenetre.querySelector("[data-prendre]")?.addEventListener("click", async () => {
     fenetre.close();
-    afficherToast("Alerte prise en charge", "Analysez la situation puis saisissez votre décision.");
+    if (await tenter(() => Api.envoyer(`/api/alertes/${id}/prise-en-charge`))) {
+      afficherToast("Alerte prise en charge", "Analysez la situation puis saisissez votre décision.");
+      detailAlerte(id);
+    }
     Espace.rafraichir();
-    detailAlerte(id);
   });
   fenetre.querySelector("[data-decider]")?.addEventListener("click", () => { fenetre.close(); deciderAlerte(s); });
 }
@@ -301,34 +260,17 @@ function deciderAlerte(s) {
     "dec-type": [Regles.obligatoire("Choisissez une décision.")],                 // E2
     "dec-qte": [v => (estUrgente() && !v ? "Indiquez la quantité estimée." : null), nombrePositif("Quantité supérieure à 0.")],
     "dec-commentaire": [Regles.obligatoire("Le commentaire est obligatoire.")]
-  }, d => {
-    const commentaire = d.commentaire.trim();
-    const verger = Magasin.trouver("vergers", s.vergerId);
-    let message = `Votre alerte « ${s.type} » (${verger.nom}) a été traitée : ${commentaire}`;
-
-    if (d.decision === "RECOLTE_URGENTE") {
-      // A1 : une récolte urgente est créée, déjà acceptée, rattachée au verger de l'alerte
-      Magasin.ajouter("recoltes", {
-        vergerId: s.vergerId, type: "URGENTE", variete: verger.variete, quantiteEstimee: Number(d.quantite), quantiteRecoltee: 0,
-        dateSouhaitee: aujourdhui(), motifUrgence: `Alerte : ${s.type}`, prioritaire: true, avancement: 0,
-        statut: "VALIDEE", tourneeId: null, dateDeclaration: maintenant(), dateDecision: maintenant()
+  }, async d => {
+    // A1 (récolte urgente créée), A2 (précisions : l'alerte reste « En cours »), rejet… : tout est fait par le serveur
+    try {
+      await Api.envoyer(`/api/alertes/${s.id}/decision`, {
+        decision: d.decision, commentaire: d.commentaire.trim(),
+        quantiteKg: d.decision === "RECOLTE_URGENTE" ? Number(d.quantite) : null,
+        notifier: Boolean(d.notifier)
       });
-      changerStatutSignalement(s.id, "TRAITEE", `Récolte urgente programmée : ${commentaire}`, { decision: d.decision, dateTraitement: maintenant() });
-      message = `Suite à votre alerte, une récolte urgente est programmée sur ${verger.nom}.`;
-    } else if (d.decision === "PRECISION") {
-      // A2 : l'alerte reste « En cours » ; la demande de précision est toujours envoyée
-      changerStatutSignalement(s.id, "EN_COURS", `Précisions demandées : ${commentaire}`);
-      Magasin.notifier(s.agriculteurId, `Précisions demandées sur votre alerte « ${s.type} » (${verger.nom}) : ${commentaire}`);
-      afficherToast("Demande de précision envoyée", "L'alerte reste en cours.");
-      Espace.rafraichir();
-      return;
-    } else {
-      const statut = d.decision === "REJET" ? "REJETEE" : "TRAITEE";
-      changerStatutSignalement(s.id, statut, `${DECISIONS_ALERTE[d.decision]} : ${commentaire}`, { decision: d.decision, dateTraitement: maintenant() });
-      if (statut === "REJETEE") message = `Votre alerte « ${s.type} » (${verger.nom}) a été rejetée : ${commentaire}`;
-    }
-    if (d.notifier) Magasin.notifier(s.agriculteurId, message);         // « extend » Envoyer des notifications (A3 sinon)
-    afficherToast("Alerte traitée", "La décision a été enregistrée dans l'historique.");
+    } catch (e) { return e.message; }
+    afficherToast(d.decision === "PRECISION" ? "Demande de précision envoyée" : "Alerte traitée",
+      d.decision === "PRECISION" ? "L'alerte reste en cours." : "La décision a été enregistrée dans l'historique.");
     Espace.rafraichir();
   }, form => {
     form.querySelector("#dec-type").addEventListener("change", () => { form.querySelector("#bloc-qte").hidden = !estUrgente(); });
@@ -344,29 +286,30 @@ let tourneeEnModification = null;
 Espace.enregistrer("planifier", {
   titre: "Planifier une tournée",
   aide: `<ol><li>Cochez les récoltes acceptées à regrouper (urgentes en tête).</li>
-         <li>Choisissez la date, le créneau et le chef d'équipe : le système vérifie la maturité, la météo et la capacité du pressoir.</li>
+         <li>Choisissez la date, le créneau et le chef d'équipe : le serveur vérifie la maturité, la météo et la capacité du pressoir.</li>
          <li>Cochez les ouvriers, tracteurs et bennes <strong>disponibles à cette date</strong>.</li>
          <li>Choisissez le pressoir puis confirmez. Vous pouvez prévenir les agriculteurs.</li></ol>
          <p>Les conflits (ressource déjà prise, pressoir saturé, pluie) sont signalés en rouge ou en orange.</p>`,
-  afficher(conteneur, u) {
-    const tournee = tourneeEnModification ? Magasin.trouver("tournees", tourneeEnModification) : null;
+  async afficher(conteneur) {
+    const id = tourneeEnModification;
     tourneeEnModification = null;
-    formulaireTournee(conteneur, u, tournee);
+    // Modification : la tournée, ses récoltes et ses ressources actuelles (GET /api/tournees/{id})
+    const detail = id ? await Api.lire(`/api/tournees/${id}`) : null;
+    const [validees, pressoirs] = await Promise.all([Api.lire("/api/recoltes?statut=VALIDEE"), Api.lire("/api/pressoirs")]);
+    await formulaireTournee(conteneur, detail, [...(detail?.recoltes ?? []), ...validees].sort(parPriorite), pressoirs);
   }
 });
 
-function formulaireTournee(conteneur, u, tournee) {
+async function formulaireTournee(conteneur, detail, recoltes, pressoirs) {
+  const tournee = detail?.tournee ?? null;
   const idIgnore = tournee?.id ?? null;
-  const recoltes = Magasin.lire("recoltes")
-    .filter(r => r.statut === "VALIDEE" || (tournee && r.tourneeId === tournee.id))
-    .sort(parPriorite);
   if (recoltes.length === 0) {           // E3
     conteneur.innerHTML = `<div class="carte-ui vide"><i data-lucide="inbox"></i>
       <p>Aucune demande de récolte acceptée à planifier.</p><a class="btn btn-principal" href="#demandes">Voir les demandes</a></div>`;
     return;
   }
-  const chefs = Magasin.lire("utilisateurs").filter(x => x.profil === "ChefEquipe" && x.actif);
-  const affectees = tournee ? Magasin.lire("affectations").filter(a => a.tourneeId === tournee.id && STATUTS_AFFECTATION_ACTIFS.includes(a.statut)).map(a => a.ressourceId) : [];
+  const chefs = [...Noms.personnes.values()].filter(x => x.profil === "ChefEquipe" && x.actif);
+  let preselection = new Set((detail?.ressources ?? []).map(r => r.id));    // ressources déjà affectées
   const dateInitiale = tournee?.date ?? recoltes[0].dateSouhaitee;
 
   conteneur.innerHTML = `
@@ -377,14 +320,11 @@ function formulaireTournee(conteneur, u, tournee) {
         <h2 style="font-size:1.1rem">1. Récoltes à regrouper</h2>
         <div class="tableau-conteneur" style="box-shadow:none"><table class="tableau">
           <thead><tr><th></th><th>Verger</th><th>Type</th><th>Quantité</th><th>Souhaitée le</th><th>Maturité</th></tr></thead>
-          <tbody>${recoltes.map(r => {
-            const v = Magasin.trouver("vergers", r.vergerId);
-            return `<tr class="${r.prioritaire ? "prioritaire" : ""}">
-              <td><input type="checkbox" name="recolte" value="${r.id}" aria-label="${echapper(v.nom)}" ${tournee && r.tourneeId === tournee.id ? "checked" : ""}></td>
-              <td><strong>${echapper(v.nom)}</strong><br><span class="aide-champ">${echapper(v.localisation)}</span></td>
+          <tbody>${recoltes.map(r => `<tr class="${r.prioritaire ? "prioritaire" : ""}">
+              <td><input type="checkbox" name="recolte" value="${r.id}" aria-label="${echapper(nomVerger(r.vergerId))}" ${tournee && r.tourneeId === tournee.id ? "checked" : ""}></td>
+              <td><strong>${echapper(nomVerger(r.vergerId))}</strong><br><span class="aide-champ">${echapper(vergerConnu(r.vergerId)?.localisation ?? "")}</span></td>
               <td>${badgeStatut(TYPE_RECOLTE, r.type)}</td><td>${kg(r.quantiteEstimee)}</td><td>${formaterDate(r.dateSouhaitee)}</td>
-              <td><span class="badge badge-${v.niveauMaturite}">${NIVEAU_MAT[v.niveauMaturite].libelle}</span></td></tr>`;
-          }).join("")}</tbody></table></div>
+              <td>${badgeMaturite(r.vergerId)}</td></tr>`).join("")}</tbody></table></div>
       </section>
 
       <section class="carte-ui">
@@ -403,6 +343,7 @@ function formulaireTournee(conteneur, u, tournee) {
       <section class="carte-ui">
         <h2 style="font-size:1.1rem">3. Ressources disponibles à cette date</h2>
         <div id="ressources"></div>
+        <div id="verif-ressources" aria-live="polite"></div>
       </section>
 
       <section class="carte-ui">
@@ -418,141 +359,111 @@ function formulaireTournee(conteneur, u, tournee) {
   const form = conteneur.querySelector("#form-tournee");
   const champDate = form.querySelector("#t-date");
   const selectPressoir = form.querySelector("#t-pressoir");
-  const recoltesCochees = () => [...form.querySelectorAll('[name="recolte"]:checked')].map(c => Magasin.trouver("recoltes", c.value));
-  const ressourcesCochees = () => [...form.querySelectorAll('[name="ressource"]:checked')].map(c => Magasin.trouver("ressources", c.value));
+  const idsCoches = nom => [...form.querySelectorAll(`[name="${nom}"]:checked`)].map(c => Number(c.value));
   const ligne = (ok, texte, avertissement = false) =>
     `<div style="margin:.3rem 0;color:${ok ? "var(--olive-fonce)" : avertissement ? "#8A5A00" : "var(--erreur)"}">${ok ? "✓" : avertissement ? "⚠" : "✗"} ${texte}</div>`;
+  const suffixe = idIgnore ? `&tourneeIgnoree=${idIgnore}` : "";
 
-  /* --- Ressources : seules celles libres à la date sont cochables --- */
-  function afficherRessources() {
+  /* --- Ressources : le serveur dit lesquelles sont libres à la date (GET /api/tournees/ressources) --- */
+  async function afficherRessources() {
+    const zone = form.querySelector("#ressources");
     const date = champDate.value;
-    const dejaCochees = new Set([...form.querySelectorAll('[name="ressource"]:checked')].map(c => Number(c.value)));
+    if (!date) { zone.innerHTML = "<p>Choisissez d'abord une date.</p>"; return; }
+    const dejaCochees = new Set([...idsCoches("ressource"), ...preselection]);
+    preselection = new Set();          // la présélection ne sert qu'au premier affichage
+    const etats = await Api.lire(`/api/tournees/ressources?date=${date}${suffixe}`);
     const groupes = [["Ouvrier", "Ouvriers"], ["Tracteur", "Tracteurs"], ["Benne", "Bennes"]];
-    form.querySelector("#ressources").innerHTML = date ? `<div class="grille grille-3">${groupes.map(([type, titre]) => `
+    zone.innerHTML = `<div class="grille grille-3">${groupes.map(([type, titre]) => `
       <fieldset style="border:1px solid var(--bordure);border-radius:var(--rayon-petit);padding:.75rem">
         <legend style="font-weight:600;padding:0 .3rem">${titre}</legend>
-        ${Magasin.lire("ressources").filter(r => r.type === type).map(r => {
-          const raison = raisonIndisponibilite(r, date, idIgnore);
-          const coche = !raison && (dejaCochees.has(r.id) || affectees.includes(r.id));
-          return `<label class="case-a-cocher" style="${raison ? "opacity:.55" : ""}">
-            <input type="checkbox" name="ressource" value="${r.id}" ${raison ? "disabled" : ""} ${coche ? "checked" : ""}>
-            ${echapper(r.nom)}${r.capaciteKg ? ` (${kg(r.capaciteKg)})` : ""}${raison ? `<br><span class="aide-champ">${echapper(raison)}</span>` : ""}</label>`;
-        }).join("")}
-      </fieldset>`).join("")}</div><div id="verif-ressources" aria-live="polite"></div>` : "<p>Choisissez d'abord une date.</p>";
-    affectees.length = 0;          // la présélection ne sert qu'au premier affichage
+        ${etats.filter(e => e.ressource.type === type).map(({ ressource: r, raison }) => `
+          <label class="case-a-cocher" style="${raison ? "opacity:.55" : ""}">
+            <input type="checkbox" name="ressource" value="${r.id}" ${raison ? "disabled" : ""} ${!raison && dejaCochees.has(r.id) ? "checked" : ""}>
+            ${echapper(r.nom)}${r.capaciteKg ? ` (${kg(r.capaciteKg)})` : ""}${raison ? `<br><span class="aide-champ">${echapper(raison)}</span>` : ""}</label>`).join("")}
+      </fieldset>`).join("")}</div>`;
     form.querySelectorAll('[name="ressource"]').forEach(c => c.addEventListener("change", verifier));
   }
 
-  /* --- Pressoirs avec leur capacité restante à la date --- */
-  function afficherPressoirs() {
+  /* --- Pressoirs avec leur capacité restante à la date (GET /api/pressoirs/{id}/capacite) --- */
+  async function afficherPressoirs() {
     const choisi = selectPressoir.value || tournee?.pressoirId || "";
-    selectPressoir.innerHTML = `<option value="">— Choisir —</option>` + Magasin.lire("pressoirs").map(p =>
-      `<option value="${p.id}" ${String(p.id) === String(choisi) ? "selected" : ""}>${echapper(p.nom)} — reste ${kg(champDate.value ? capaciteRestante(p.id, champDate.value, idIgnore) : p.capaciteDisponibleKg)}</option>`).join("");
-  }
-
-  /* --- « include » Vérifier maturité, météo, capacité + ressources suffisantes --- */
-  function verifier() {
-    const choisies = recoltesCochees();
     const date = champDate.value;
-    const zone = form.querySelector("#verifications");
-    if (choisies.length === 0 || !date) { zone.innerHTML = "<p class='aide-champ'>Cochez des récoltes et choisissez une date pour lancer les vérifications.</p>"; form.querySelector("#verif-pressoir").innerHTML = ""; return null; }
-    const res = verifierPlanification(choisies, date, selectPressoir.value, idIgnore);
-    const autreDate = res.meteo.favorable ? null : prochaineDateFavorable(date);
-    zone.innerHTML = `<h3 style="font-size:.95rem;margin-top:.5rem">Vérifications (données simulées)</h3>
-      ${ligne(true, `Quantité totale estimée : <strong>${kg(res.total)}</strong>`)}
-      ${res.maturite.map(m => ligne(m.ok, `${echapper(m.verger)} : ${NIVEAU_MAT[m.niveau].libelle}${m.ok ? "" : " — maturité insuffisante"}`, true)).join("")}
-      ${ligne(res.meteo.favorable, `Météo du ${formaterDate(date)} : ${res.meteo.libelle}`, true)}
-      ${autreDate ? `<button type="button" class="btn btn-contour btn-petit" id="autre-date">Utiliser le ${formaterDate(autreDate)} (temps sec)</button>` : ""}`;
-    zone.querySelector("#autre-date")?.addEventListener("click", () => { champDate.value = autreDate; toutActualiser(); });
-
-    // Ressources : au moins un de chaque, bennes assez grandes (A2)
-    const ress = ressourcesCochees();
-    const compte = type => ress.filter(r => r.type === type).length;
-    const capaciteBennes = ress.filter(r => r.type === "Benne").reduce((s, r) => s + r.capaciteKg, 0);
-    const zoneRess = form.querySelector("#verif-ressources");
-    if (zoneRess) zoneRess.innerHTML = `<div style="margin-top:.5rem">
-      ${ligne(compte("Ouvrier") > 0, `${compte("Ouvrier")} ouvrier(s)`)}
-      ${ligne(compte("Tracteur") > 0, `${compte("Tracteur")} tracteur(s)`)}
-      ${ligne(capaciteBennes >= res.total && compte("Benne") > 0, `Bennes : ${kg(capaciteBennes)} pour ${kg(res.total)}${capaciteBennes < res.total ? " — insuffisant : ajoutez une benne, retirez un verger ou changez de date" : ""}`)}</div>`;
-
-    // Pressoir (E2 : capacité insuffisante → on propose un autre pressoir)
-    const zoneP = form.querySelector("#verif-pressoir");
-    if (selectPressoir.value) {
-      const autre = Magasin.lire("pressoirs").find(p => String(p.id) !== selectPressoir.value && capaciteRestante(p.id, date, idIgnore) >= res.total);
-      zoneP.innerHTML = ligne(res.capaciteOk, `Capacité restante le ${formaterDate(date)} : ${kg(res.capacite)}${res.capaciteOk ? "" :
-        ` — insuffisante${autre ? `, proposition : ${echapper(autre.nom)}` : ""}`}`);
-    } else zoneP.innerHTML = "";
-    return { res, ress, compte, capaciteBennes };
+    const restes = date ? await Promise.all(pressoirs.map(p => Api.lire(`/api/pressoirs/${p.id}/capacite?date=${date}${suffixe}`))) : [];
+    selectPressoir.innerHTML = `<option value="">— Choisir —</option>` + pressoirs.map((p, i) =>
+      `<option value="${p.id}" ${String(p.id) === String(choisi) ? "selected" : ""}>${echapper(p.nom)} — reste ${kg(restes[i]?.capaciteRestanteKg ?? p.capaciteDisponibleKg)}</option>`).join("");
   }
 
-  function toutActualiser() { afficherRessources(); afficherPressoirs(); verifier(); }
+  /* --- « include » Vérifier maturité, météo, capacité + ressources : POST /api/tournees/verification --- */
+  let numeroVerification = 0;
+  async function verifier() {
+    const zone = form.querySelector("#verifications");
+    const zoneRess = form.querySelector("#verif-ressources");
+    const zoneP = form.querySelector("#verif-pressoir");
+    const recolteIds = idsCoches("recolte");
+    if (recolteIds.length === 0 || !champDate.value) {
+      zone.innerHTML = "<p class='aide-champ'>Cochez des récoltes et choisissez une date pour lancer les vérifications.</p>";
+      zoneRess.innerHTML = zoneP.innerHTML = "";
+      return;
+    }
+    const numero = ++numeroVerification;      // si l'utilisateur clique vite, seule la DERNIÈRE réponse compte
+    const v = await Api.envoyer("/api/tournees/verification", {
+      recolteIds, date: champDate.value, pressoirId: selectPressoir.value ? Number(selectPressoir.value) : null,
+      ressourceIds: idsCoches("ressource"), tourneeIgnoree: idIgnore
+    });
+    if (numero !== numeroVerification) return;
+
+    zone.innerHTML = `<h3 style="font-size:.95rem;margin-top:.5rem">Vérifications du serveur (météo simulée)</h3>
+      ${ligne(true, `Quantité totale estimée : <strong>${kg(v.totalKg)}</strong>`)}
+      ${v.maturite.map(m => ligne(m.suffisante, `${echapper(m.verger)} : ${NIVEAU_MAT[m.niveau].libelle}${m.suffisante ? "" : " — maturité insuffisante"}`, true)).join("")}
+      ${v.meteo ? ligne(v.meteoFavorable, `Météo du ${formaterDate(v.meteo.date)} : ${echapper(v.meteo.libelle)}`, true) : ""}
+      ${v.dateFavorableProposee ? `<button type="button" class="btn btn-contour btn-petit" id="autre-date">Utiliser le ${formaterDate(v.dateFavorableProposee)} (temps sec)</button>` : ""}`;
+    zone.querySelector("#autre-date")?.addEventListener("click", () => { champDate.value = v.dateFavorableProposee; toutActualiser(); });
+
+    zoneRess.innerHTML = `<div style="margin-top:.5rem">
+      ${ligne(v.nbOuvriers > 0, `${v.nbOuvriers} ouvrier(s)`)}
+      ${ligne(v.nbTracteurs > 0, `${v.nbTracteurs} tracteur(s)`)}
+      ${ligne(v.capaciteBennesKg > 0 && v.capaciteBennesKg >= v.totalKg, `Bennes : ${kg(v.capaciteBennesKg)} pour ${kg(v.totalKg)}${v.capaciteBennesKg < v.totalKg ? " — insuffisant : ajoutez une benne, retirez un verger ou changez de date" : ""}`)}</div>`;
+
+    // Pressoir (E2 : capacité insuffisante → le serveur propose un autre pressoir)
+    if (v.capaciteRestantePressoir !== null) {
+      const ok = v.capaciteRestantePressoir >= v.totalKg;
+      const propose = pressoirs.find(p => p.id === v.pressoirPropose);
+      zoneP.innerHTML = ligne(ok, `Capacité restante le ${formaterDate(champDate.value)} : ${kg(v.capaciteRestantePressoir)}${ok ? "" :
+        ` — insuffisante${propose ? `, proposition : ${echapper(propose.nom)}` : ""}`}`);
+    } else zoneP.innerHTML = "";
+  }
+
+  async function toutActualiser() {
+    try {
+      await Promise.all([afficherRessources(), afficherPressoirs()]);
+      await verifier();
+    } catch (e) { afficherToast("Vérification impossible", echapper(e.message), "erreur"); }
+  }
   champDate.addEventListener("change", toutActualiser);
   selectPressoir.addEventListener("change", verifier);
   form.querySelectorAll('[name="recolte"]').forEach(c => c.addEventListener("change", verifier));
-  toutActualiser();
+  await toutActualiser();
 
   brancherValidation(form, {
     "t-date": [Regles.obligatoire("Choisissez une date."), pasDansLePasse("La date ne peut pas être dans le passé.")],
     "t-chef": [Regles.obligatoire("Choisissez le chef d'équipe.")],
     "t-pressoir": [Regles.obligatoire("Choisissez le pressoir de destination.")]
   }, async d => {
-    const choisies = recoltesCochees();
-    const v = verifier();
-    // Conflits bloquants, signalés explicitement
-    const erreurs = [];
-    if (choisies.length === 0) erreurs.push("Cochez au moins une récolte.");
-    if (v) {
-      if (v.compte("Ouvrier") === 0) erreurs.push("Affectez au moins un ouvrier.");
-      if (v.compte("Tracteur") === 0) erreurs.push("Affectez au moins un tracteur.");
-      if (v.compte("Benne") === 0 || v.capaciteBennes < v.res.total) erreurs.push("Capacité des bennes insuffisante.");
-      if (!v.res.capaciteOk) erreurs.push("Capacité du pressoir insuffisante : choisissez un autre pressoir.");
-    }
-    if (erreurs.length) { afficherToast("Planification impossible", erreurs.join("<br>"), "erreur"); return; }
-    // Avertissements (A1) : le responsable décide de continuer ou non
-    if (!v.res.maturiteOk || !v.res.meteo.favorable) {
-      const ok = await demanderConfirmation("Conditions défavorables",
-        `${!v.res.meteo.favorable ? `Météo : ${v.res.meteo.libelle}.<br>` : ""}${!v.res.maturiteOk ? "Certains vergers n'ont pas la maturité minimale.<br>" : ""}
-         Voulez-vous quand même planifier à cette date ?`, "Planifier quand même");
-      if (!ok) return;
-    }
-    const id = enregistrerTournee(tournee, d, choisies, v.ress, v.res.total, Boolean(form.querySelector('[name="notifier"]')?.checked));
+    const corps = confirmer => ({
+      date: d.date, creneau: Number(d.creneau), chefEquipeId: Number(d.chefEquipeId), pressoirId: Number(d.pressoirId),
+      recolteIds: idsCoches("recolte"), ressourceIds: idsCoches("ressource"),
+      notifierAgriculteurs: Boolean(form.querySelector('[name="notifier"]')?.checked), confirmer
+    });
+    // Erreurs bloquantes → message du serveur ; avertissements (A1 : pluie, maturité) → on demande de confirmer
+    const t = await tenter(() => Api.avecConfirmation(
+      confirmer => tournee ? Api.modifier(`/api/tournees/${tournee.id}`, corps(confirmer)) : Api.envoyer("/api/tournees", corps(confirmer)),
+      "Conditions défavorables : planifier quand même ?"), "Planification impossible");
+    if (!t) return;
+    const quand = `le ${formaterDate(t.date)} (${CRENEAUX[t.creneau]})`;
+    afficherToast(tournee ? "Tournée modifiée" : "Tournée planifiée", `Tournée n°${t.id} ${quand}.`);
     Espace.aller("tournees");
-    setTimeout(() => detailTournee(id), 50);
+    setTimeout(() => detailTournee(t.id), 300);
   });
-}
-
-/** Enregistre (création ou modification) : tournée, récoltes, affectations, notifications. */
-function enregistrerTournee(tournee, d, recoltes, ressources, total, notifierAgriculteurs) {
-  const champs = { date: d.date, creneau: Number(d.creneau), poidsEstimeKg: total, chefEquipeId: Number(d.chefEquipeId), pressoirId: Number(d.pressoirId) };
-  let id;
-  if (tournee) {
-    id = tournee.id;
-    Magasin.modifier("tournees", id, champs);
-    // Récoltes retirées → de nouveau « Validée », à replanifier
-    Magasin.lire("recoltes").filter(r => r.tourneeId === id && !recoltes.some(x => x.id === r.id))
-      .forEach(r => changerStatutRecolte(r.id, "VALIDEE", { tourneeId: null }));
-    // Anciennes affectations supprimées puis recréées (calendrier mis à jour)
-    Magasin.lire("affectations").filter(a => a.tourneeId === id && a.statut === "PLANIFIEE").forEach(a => Magasin.supprimer("affectations", a.id));
-    Magasin.lire("ressources").filter(r => r.statut === "AFFECTE" && !Magasin.lire("affectations")
-      .some(a => a.ressourceId === r.id && STATUTS_AFFECTATION_ACTIFS.includes(a.statut))).forEach(r => Magasin.modifier("ressources", r.id, { statut: "DISPONIBLE" }));
-  } else {
-    id = Magasin.ajouter("tournees", { ...champs, statut: "PLANIFIEE" }).id;
-  }
-  recoltes.filter(r => r.tourneeId !== id).forEach(r => changerStatutRecolte(r.id, "PLANIFIEE", { tourneeId: id }));
-  ressources.forEach(r => {
-    Magasin.ajouter("affectations", { ressourceId: r.id, tourneeId: id, dateDebut: d.date, dateFin: d.date, statut: "PLANIFIEE" });
-    if (r.statut === "DISPONIBLE") Magasin.modifier("ressources", r.id, { statut: "AFFECTE" });
-  });
-
-  const quand = `le ${formaterDate(d.date)} (${CRENEAUX[d.creneau]})`;
-  Magasin.notifier(Number(d.chefEquipeId), tournee ? `La tournée n°${id} a été modifiée : ${quand}.` : `Nouvelle tournée n°${id} à diriger ${quand}.`);
-  // Création : seulement si demandé (« extend ») ; modification : toujours (fiche 2.4.9)
-  if (tournee || notifierAgriculteurs) {
-    recoltes.forEach(r => Magasin.notifier(agriculteurDeRecolte(r),
-      `${tournee ? "Tournée modifiée" : "Collecte prévue"} sur ${nomVerger(r.vergerId)} ${quand} (tournée n°${id}).`));
-  }
-  afficherToast(tournee ? "Tournée modifiée" : "Tournée planifiée", `Tournée n°${id} ${quand}.`);
-  return id;
 }
 
 /* =====================================================================
@@ -566,11 +477,11 @@ Espace.enregistrer("tournees", {
          <ul><li><strong>Détails</strong> : vergers, avancement, ressources et historique.</li>
          <li><strong>Modifier</strong> ou <strong>Annuler</strong> : seulement si la tournée est encore « Planifiée ».
          L'annulation libère les ressources et remet les récoltes « Validées ».</li></ul>`,
-  afficher(conteneur) {
-    const toutes = Magasin.lire("tournees");
+  async afficher(conteneur) {
     const avenir = ongletTournees === "avenir";
-    const liste = toutes.filter(t => ["PLANIFIEE", "EN_COURS"].includes(t.statut) === avenir)
-      .sort((a, b) => avenir ? a.date.localeCompare(b.date) || a.creneau - b.creneau : b.date.localeCompare(a.date));
+    // Le serveur trie déjà : à venir de la plus proche à la plus lointaine, historique du plus récent au plus ancien
+    const [liste, recoltes, pressoirs] = await Promise.all([
+      Api.lire(`/api/tournees?vue=${ongletTournees}`), Api.lire("/api/recoltes"), Api.lire("/api/pressoirs")]);
     conteneur.innerHTML = `
       <div class="entete-vue">
         <div class="onglets" role="tablist" style="margin:0">
@@ -584,17 +495,17 @@ Espace.enregistrer("tournees", {
         <caption class="visuellement-cache">Tournées</caption>
         <thead><tr><th>Date</th><th>Vergers</th><th>Poids estimé</th><th>Pressoir</th><th>Chef d'équipe</th><th>Statut</th><th>Actions</th></tr></thead>
         <tbody>${liste.map(t => {
-          const vergers = Magasin.lire("recoltes").filter(r => r.tourneeId === t.id).map(r => nomVerger(r.vergerId));
+          const vergers = recoltes.filter(r => r.tourneeId === t.id).map(r => nomVerger(r.vergerId));
           return `<tr>
             <td><strong>${formaterDate(t.date)}</strong><br><span class="aide-champ">${CRENEAUX[t.creneau]}</span></td>
             <td>${vergers.map(echapper).join("<br>") || "—"}</td>
             <td>${kg(t.poidsEstimeKg)}</td>
-            <td>${echapper(Magasin.trouver("pressoirs", t.pressoirId)?.nom ?? "—")}</td>
+            <td>${echapper(pressoirs.find(p => p.id === t.pressoirId)?.nom ?? "—")}</td>
             <td>${echapper(nomUtilisateur(t.chefEquipeId))}</td>
             <td>${badgeStatut(STATUT_TOURNEE, t.statut)}</td>
             <td><div class="actions">
               <button class="btn btn-contour btn-petit" data-detail="${t.id}" aria-label="Détails"><i data-lucide="eye"></i></button>
-              ${avenir ? `<button class="btn btn-contour btn-petit" data-modifier="${t.id}" aria-label="Modifier"><i data-lucide="pencil"></i></button>
+              ${t.statut === "PLANIFIEE" ? `<button class="btn btn-contour btn-petit" data-modifier="${t.id}" aria-label="Modifier"><i data-lucide="pencil"></i></button>
               <button class="btn btn-contour btn-petit" data-annuler="${t.id}" aria-label="Annuler la tournée"><i data-lucide="x"></i></button>` : ""}
             </div></td></tr>`;
         }).join("")}</tbody></table></div>`}`;
@@ -602,68 +513,47 @@ Espace.enregistrer("tournees", {
     conteneur.querySelectorAll("[data-onglet]").forEach(b => b.addEventListener("click", () => { ongletTournees = b.dataset.onglet; Espace.rafraichir(); }));
     conteneur.querySelectorAll("[data-detail]").forEach(b => b.addEventListener("click", () => detailTournee(Number(b.dataset.detail))));
     conteneur.querySelectorAll("[data-modifier]").forEach(b => b.addEventListener("click", () => modifierTournee(Number(b.dataset.modifier))));
-    conteneur.querySelectorAll("[data-annuler]").forEach(b => b.addEventListener("click", () => annulerTournee(Number(b.dataset.annuler))));
+    conteneur.querySelectorAll("[data-annuler]").forEach(b => b.addEventListener("click", () => annulerTournee(liste.find(t => t.id === Number(b.dataset.annuler)))));
   }
 });
 
-/** A3 : détail d'une tournée et de son avancement. */
-function detailTournee(id) {
-  const t = Magasin.trouver("tournees", id);
-  const recoltes = Magasin.lire("recoltes").filter(r => r.tourneeId === id);
-  const ressources = Magasin.lire("affectations").filter(a => a.tourneeId === id && a.statut !== "ANNULEE")
-    .map(a => ({ a, r: Magasin.trouver("ressources", a.ressourceId) })).filter(x => x.r);
-  const historique = Magasin.lire("suivisTournee").filter(s => s.tourneeId === id);
-  const receptions = Magasin.lire("receptions").filter(x => x.tourneeId === id);
+/** A3 : détail d'une tournée et de son avancement (GET /api/tournees/{id}). */
+async function detailTournee(id) {
+  const [d, pressoirs] = await Promise.all([Api.lire(`/api/tournees/${id}`), Api.lire("/api/pressoirs")]);
+  const t = d.tournee;
+  const receptions = d.bennes.filter(b => b.reception).map(b => b.reception);
   ouvrirFenetre(`Tournée n°${id}`, `
     <p>${badgeStatut(STATUT_TOURNEE, t.statut)} · ${formaterDate(t.date)}, ${CRENEAUX[t.creneau]}<br>
-       Pressoir : ${echapper(Magasin.trouver("pressoirs", t.pressoirId)?.nom ?? "—")} · Chef d'équipe : ${echapper(nomUtilisateur(t.chefEquipeId))}
-       · Poids estimé : ${kg(t.poidsEstimeKg)}</p>
+       Pressoir : ${echapper(pressoirs.find(p => p.id === t.pressoirId)?.nom ?? "—")} · Chef d'équipe : ${echapper(nomUtilisateur(t.chefEquipeId))}
+       · Poids estimé : ${kg(t.poidsEstimeKg)}${t.etapeCourante ? `<br>Étape : <strong>${echapper(t.etapeCourante)}</strong>` : ""}</p>
     <h3 style="font-size:1rem">Vergers</h3>
-    ${recoltes.length ? recoltes.map(r => `<div style="margin-bottom:.5rem">
+    ${d.recoltes.length ? d.recoltes.map(r => `<div style="margin-bottom:.5rem">
       <div style="display:flex;justify-content:space-between;font-size:.9rem"><span>${echapper(nomVerger(r.vergerId))} ${badgeStatut(STATUT_RECOLTE, r.statut)}</span>
       <span>${kg(r.quantiteRecoltee)} / ${kg(r.quantiteEstimee)} · ${r.avancement} %</span></div>
       <div class="progression"><div style="width:${r.avancement}%"></div></div></div>`).join("") : "<p>Aucune récolte.</p>"}
     <h3 style="font-size:1rem;margin-top:1rem">Ressources affectées</h3>
-    <p>${ressources.map(({ a, r }) => `${echapper(r.nom)} ${badgeStatut(STATUT_AFFECTATION, a.statut)}`).join(" · ") || "—"}</p>
-    ${historique.length ? `<h3 style="font-size:1rem;margin-top:1rem">Historique</h3><ul>${historique.map(s =>
-      `<li>${formaterDate(s.dateMiseAJour)} : ${STATUT_TOURNEE[s.ancienStatut].libelle} → ${STATUT_TOURNEE[s.nouveauStatut].libelle}</li>`).join("")}</ul>` : ""}
+    <p>${d.ressources.map(r => echapper(r.nom)).join(" · ") || "—"}</p>
+    ${d.historique.length ? `<h3 style="font-size:1rem;margin-top:1rem">Historique</h3><ul>${d.historique.map(s =>
+      `<li>${formaterDate(s.dateMiseAJour)} : ${s.ancienStatut ? `${STATUT_TOURNEE[s.ancienStatut].libelle} → ` : ""}${STATUT_TOURNEE[s.nouveauStatut].libelle}${s.etape ? ` — ${echapper(s.etape)}` : ""}</li>`).join("")}</ul>` : ""}
     ${receptions.length ? `<h3 style="font-size:1rem;margin-top:1rem">Réception au pressoir</h3><p>${receptions.map(x =>
       `${kg(x.poids)}, qualité ${echapper(x.qualite)} (${formaterDate(x.dateReception)})`).join("<br>")}</p>` : ""}`);
 }
 
-/** E1 commun à « Modifier » et « Annuler » : seulement une tournée encore planifiée. */
-function tourneeModifiable(id) {
-  const t = Magasin.trouver("tournees", id);
-  if (t.statut !== "PLANIFIEE") {
-    afficherToast("Action refusée", `La tournée est « ${STATUT_TOURNEE[t.statut].libelle} » : elle ne peut plus être modifiée ni annulée.`, "erreur");
-    return null;
-  }
-  return t;
-}
-
+/** E1 « Modifier » : seulement une tournée encore planifiée (le serveur le revérifie à l'enregistrement). */
 function modifierTournee(id) {
-  if (!tourneeModifiable(id)) return;
   tourneeEnModification = id;
   Espace.aller("planifier");
 }
 
 /** A2 « Supprimer une tournée » : d'après le diagramme 3.12 la tournée passe « Annulée » (historique conservé). */
-async function annulerTournee(id) {
-  const t = tourneeModifiable(id);
-  if (!t) return;
+async function annulerTournee(t) {
   const ok = await demanderConfirmation("Annuler la tournée ?",
-    `La tournée n°${id} du ${formaterDate(t.date)} sera annulée, ses ressources libérées et ses récoltes remises « Validées ».
+    `La tournée n°${t.id} du ${formaterDate(t.date)} sera annulée, ses ressources libérées et ses récoltes remises « Validées ».
      Les agriculteurs et le chef d'équipe seront prévenus.`, "Annuler la tournée");
   if (!ok) return;
-  const recoltes = Magasin.lire("recoltes").filter(r => r.tourneeId === id);
-  changerStatutTournee(id, "ANNULEE");
-  recoltes.forEach(r => {
-    changerStatutRecolte(r.id, "VALIDEE", { tourneeId: null });
-    Magasin.notifier(agriculteurDeRecolte(r), `La collecte prévue le ${formaterDate(t.date)} sur ${nomVerger(r.vergerId)} est annulée ; elle sera replanifiée.`);
-  });
-  libererRessources(id, "ANNULEE");
-  Magasin.notifier(t.chefEquipeId, `La tournée n°${id} du ${formaterDate(t.date)} est annulée.`);
-  afficherToast("Tournée annulée", "Ressources libérées, agriculteurs prévenus.");
+  if (await tenter(() => Api.envoyer(`/api/tournees/${t.id}/annulation`))) {
+    afficherToast("Tournée annulée", "Ressources libérées, agriculteurs prévenus.");
+  }
   Espace.rafraichir();
 }
 
@@ -673,7 +563,8 @@ async function annulerTournee(id) {
 Espace.enregistrer("carte", {
   titre: "Carte des vergers",
   aide: "<p>Tous les vergers de la coopérative, colorés selon leur maturité. Les points rouges sont les alertes ouvertes. Filtrez par maturité pour repérer les vergers à récolter.</p>",
-  afficher(conteneur) {
+  async afficher(conteneur) {
+    const alertes = (await Api.lire("/api/alertes")).filter(alerteOuverte);
     conteneur.innerHTML = `
       <div class="entete-vue">
         <div class="champ" style="margin:0;min-width:220px"><label for="filtre-mat">Maturité</label>
@@ -688,10 +579,10 @@ Espace.enregistrer("carte", {
     const filtre = conteneur.querySelector("#filtre-mat");
     function dessiner() {
       groupe.clearLayers();
-      const vergers = Magasin.lire("vergers").filter(v => !filtre.value || v.niveauMaturite === filtre.value);
+      const vergers = [...Noms.vergers.values()].filter(v => !filtre.value || v.niveauMaturite === filtre.value);
       vergers.forEach(v => L.marker([v.latitude, v.longitude], { icon: iconeVerger(v.niveauMaturite), title: v.nom })
         .bindPopup(contenuFenetre(v) + `<div>Agriculteur : ${echapper(nomUtilisateur(v.agriculteurId))}</div>`).addTo(groupe));
-      Magasin.lire("signalements").filter(s => ["NOUVELLE", "EN_COURS"].includes(s.statut)).forEach(s =>
+      alertes.forEach(s =>
         L.circleMarker([s.latitude, s.longitude], { radius: 7, color: "#fff", weight: 2, fillColor: "#9B2C2C", fillOpacity: .95 })
           .bindPopup(`<h4>Alerte : ${echapper(s.type)}</h4>${echapper(nomVerger(s.vergerId))}`).addTo(groupe));
       conteneur.querySelector("#compteur-carte").textContent = `${vergers.length} verger(s) affiché(s)`;

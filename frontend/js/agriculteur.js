@@ -7,50 +7,48 @@
      2.4.6 Consulter une récolte        → vue « recoltes »  (+ demandes de modification / d'annulation)
            (suivi des alertes)          → vue « alertes »
      2.4.7 Suivre une tournée           → vue « tournees »
-   Règle de sécurité (énoncé) : chaque agriculteur ne voit QUE ses données.
-   Étape 5 : les lectures/écritures du Magasin seront remplacées par l'API REST.
+   Étape 5 : toutes les données viennent du serveur (api.js). Le serveur ne
+   renvoie à l'agriculteur QUE ses données, et c'est lui qui applique les
+   règles (doublons, distance au verger, droits…) : l'écran affiche ses messages.
    ===================================================================== */
 
-/* ---------- Petits outils de cet espace ---------- */
-
-/* (kg, options, nomVerger, nombrePositif, pasDansLePasse : dans espace.js, communs à tous les espaces) */
+/* ---------- Lectures sur le serveur (chacune renvoie une promesse) ---------- */
 
 /** Statuts de récolte « terminés » : plus aucune action possible. */
 const RECOLTE_FINALE = ["REFUSEE", "RECOLTEE", "ANNULEE"];
 
-/** Les vergers de l'agriculteur connecté (association « possède »). */
-function mesVergers(u) {
-  return Magasin.lire("vergers").filter(v => v.agriculteurId === u.id);
-}
+const plusRecentD_abord = champ => (a, b) => String(b[champ]).localeCompare(String(a[champ]));
 
-/** Ses récoltes = celles qui proviennent de ses vergers (association « provient de »). */
-function mesRecoltes(u) {
-  const ids = mesVergers(u).map(v => v.id);
-  return Magasin.lire("recoltes").filter(r => ids.includes(r.vergerId))
-    .sort((a, b) => b.dateDeclaration.localeCompare(a.dateDeclaration));
-}
+/** Mes vergers (GET /api/vergers/mes). */
+const lireMesVergers = () => Api.lire("/api/vergers/mes");
 
-function mesSignalements(u) {
-  return Magasin.lire("signalements").filter(s => s.agriculteurId === u.id)
-    .sort((a, b) => b.dateSignalement.localeCompare(a.dateSignalement));
-}
+/** Mes récoltes, les plus récentes d'abord (GET /api/recoltes/mes). */
+const lireMesRecoltes = async () => (await Api.lire("/api/recoltes/mes")).sort(plusRecentD_abord("dateDeclaration"));
+
+/** Mes alertes, les plus récentes d'abord (GET /api/alertes/mes). */
+const lireMesAlertes = async () => (await Api.lire("/api/alertes/mes")).sort(plusRecentD_abord("dateSignalement"));
+
+/** Mes tournées, avec SEULEMENT mes récoltes (GET /api/tournees/mes). */
+const lireMesTournees = () => Api.lire("/api/tournees/mes");
+
+/** Fonction « nom d'un verger » à partir de la liste de mes vergers. */
+const nommeur = vergers => id => vergers.find(v => v.id === id)?.nom ?? "Verger supprimé";
 
 /* =====================================================================
    Accueil : résumé chiffré
    ===================================================================== */
 Espace.enregistrer("accueil", {
-  resume(zone, u) {
-    const recoltes = mesRecoltes(u);
+  async resume(zone) {
+    const [vergers, recoltes, tournees, alertes] =
+      await Promise.all([lireMesVergers(), lireMesRecoltes(), lireMesTournees(), lireMesAlertes()]);   // 4 requêtes en parallèle
     const enAttente = recoltes.filter(r => r.statut === "EN_ATTENTE").length;
-    const tournees = new Set(recoltes.filter(r => r.tourneeId).map(r => r.tourneeId));
-    const aVenir = [...tournees].map(id => Magasin.trouver("tournees", id))
-      .filter(t => t && ["PLANIFIEE", "EN_COURS"].includes(t.statut)).length;
-    const alertes = mesSignalements(u).filter(s => ["NOUVELLE", "EN_COURS"].includes(s.statut)).length;
+    const aVenir = tournees.filter(t => ["PLANIFIEE", "EN_COURS"].includes(t.tournee.statut)).length;
+    const ouvertes = alertes.filter(s => ["NOUVELLE", "EN_COURS"].includes(s.statut)).length;
     zone.innerHTML = `<div class="tuiles">
-      <div class="tuile"><div class="valeur">${mesVergers(u).length}</div><div class="libelle">Vergers enregistrés</div></div>
+      <div class="tuile"><div class="valeur">${vergers.length}</div><div class="libelle">Vergers enregistrés</div></div>
       <div class="tuile"><div class="valeur">${enAttente}</div><div class="libelle">Demandes en attente</div></div>
       <div class="tuile"><div class="valeur">${aVenir}</div><div class="libelle">Tournées prévues ou en cours</div></div>
-      <div class="tuile"><div class="valeur">${alertes}</div><div class="libelle">Alertes ouvertes</div></div>
+      <div class="tuile"><div class="valeur">${ouvertes}</div><div class="libelle">Alertes ouvertes</div></div>
     </div>`;
   }
 });
@@ -67,8 +65,8 @@ Espace.enregistrer("vergers", {
          <ul><li><strong>Ajouter</strong> : nom, zone, superficie, variété, nombre d'arbres et position (GPS ou clic sur la carte).</li>
          <li><strong>Consulter</strong> (icône œil) : fiche du verger et historique de ses récoltes et alertes.</li>
          <li><strong>Supprimer</strong> : impossible si une récolte ou une tournée est en cours sur le verger.</li></ul>`,
-  afficher(conteneur, u) {
-    const vergers = mesVergers(u);
+  async afficher(conteneur, u) {
+    const vergers = await lireMesVergers();
     conteneur.innerHTML = `
       <div class="entete-vue">
         <p>${vergers.length} verger(s) enregistré(s)</p>
@@ -110,18 +108,20 @@ Espace.enregistrer("vergers", {
       conteneur.querySelector("#carte-mes-vergers").hidden = true;
     }
 
+    const trouver = id => vergers.find(v => v.id === Number(id));
     conteneur.querySelector("#ajouter-verger").addEventListener("click", () => formulaireVerger(u));
-    conteneur.querySelectorAll("[data-consulter]").forEach(b => b.addEventListener("click", () => ficheVerger(Number(b.dataset.consulter))));
-    conteneur.querySelectorAll("[data-modifier]").forEach(b => b.addEventListener("click", () => formulaireVerger(u, Magasin.trouver("vergers", b.dataset.modifier))));
-    conteneur.querySelectorAll("[data-supprimer]").forEach(b => b.addEventListener("click", () => supprimerVerger(Number(b.dataset.supprimer))));
+    conteneur.querySelectorAll("[data-consulter]").forEach(b => b.addEventListener("click", () => ficheVerger(trouver(b.dataset.consulter))));
+    conteneur.querySelectorAll("[data-modifier]").forEach(b => b.addEventListener("click", () => formulaireVerger(u, trouver(b.dataset.modifier))));
+    conteneur.querySelectorAll("[data-supprimer]").forEach(b => b.addEventListener("click", () => supprimerVerger(trouver(b.dataset.supprimer))));
 
     if (ouvrirAjoutVerger) { ouvrirAjoutVerger = false; formulaireVerger(u); }
   }
 });
 
 /** Formulaire d'ajout (verger absent) ou de modification (verger fourni). */
-function formulaireVerger(u, verger = null) {
+async function formulaireVerger(u, verger = null) {
   const v = verger ?? {};
+  const varietes = await chargerVarietes();          // liste gérée par l'administrateur (serveur)
   const champs = `
     <div class="grille-form">
       <div class="champ"><label for="v-nom">Nom du verger <span class="obligatoire">*</span></label>
@@ -133,7 +133,7 @@ function formulaireVerger(u, verger = null) {
       <div class="champ"><label for="v-arbres">Nombre d'arbres <span class="obligatoire">*</span></label>
         <input id="v-arbres" name="nombreArbres" type="number" step="1" min="1" value="${v.nombreArbres ?? ""}"><div class="erreur-msg"></div></div>
       <div class="champ"><label for="v-variete">Variété d'olives <span class="obligatoire">*</span></label>
-        <select id="v-variete" name="variete"><option value="">— Choisir —</option>${options(listeVarietes().map(x => [x, x]), v.variete)}</select><div class="erreur-msg"></div></div>
+        <select id="v-variete" name="variete"><option value="">— Choisir —</option>${options(varietes.map(x => [x, x]), v.variete)}</select><div class="erreur-msg"></div></div>
     </div>
     <p style="margin:.25rem 0 .5rem;font-weight:600;font-size:.9rem">Position du verger <span class="obligatoire">*</span></p>
     <button type="button" class="btn btn-secondaire btn-petit" id="v-gps"><i data-lucide="locate-fixed"></i>Utiliser ma position</button>
@@ -144,6 +144,7 @@ function formulaireVerger(u, verger = null) {
       <div class="champ"><label for="v-lng">Longitude</label><input id="v-lng" name="longitude" readonly value="${v.longitude ?? ""}"><div class="erreur-msg"></div></div>
     </div>`;
 
+  // Contrôles immédiats (confort) ; le serveur refait toutes les vérifications
   const regles = {
     "v-nom": [Regles.obligatoire(), Regles.longueurMin(3)],
     "v-localisation": [Regles.obligatoire("La localisation est obligatoire.")],
@@ -153,20 +154,23 @@ function formulaireVerger(u, verger = null) {
     "v-lat": [Regles.obligatoire("Indiquez la position : bouton GPS ou clic sur la carte.")]
   };
 
-  ouvrirFormulaire(verger ? "Modifier le verger" : "Ajouter un verger", champs, regles, d => {
-    const donnees = {
+  ouvrirFormulaire(verger ? "Modifier le verger" : "Ajouter un verger", champs, regles, async d => {
+    const donnees = {                    // = record Java DonneesVerger
       nom: d.nom.trim(), localisation: d.localisation.trim(), surface: Number(d.surface),
       nombreArbres: Number(d.nombreArbres), variete: d.variete,
-      latitude: Number(d.latitude), longitude: Number(d.longitude), dateMiseAJour: maintenant()
+      latitude: Number(d.latitude), longitude: Number(d.longitude)
     };
-    if (verger) {
-      Magasin.modifier("vergers", verger.id, donnees);
-      afficherToast("Verger modifié", `${echapper(donnees.nom)} a été mis à jour.`);
-    } else {
-      // Un nouveau verger part « immature » et « non récolté » ; la maturité sera mise à jour
-      // par la coopérative et les données de maturité (étape 9).
-      Magasin.ajouter("vergers", { ...donnees, niveauMaturite: "IMMATURE", statut: "NON_RECOLTE", agriculteurId: u.id });
-      afficherToast("Verger ajouté", `${echapper(donnees.nom)} apparaît maintenant sur la carte.`);
+    try {
+      if (verger) {
+        await Api.modifier(`/api/vergers/${verger.id}`, donnees);
+        afficherToast("Verger modifié", `${echapper(donnees.nom)} a été mis à jour.`);
+      } else {
+        // Le serveur crée le verger « immature » et « non récolté »
+        await Api.envoyer("/api/vergers", donnees);
+        afficherToast("Verger ajouté", `${echapper(donnees.nom)} apparaît maintenant sur la carte.`);
+      }
+    } catch (e) {
+      return e.message;                  // la fenêtre reste ouverte avec le message du serveur
     }
     if (revenirADeclaration) { revenirADeclaration = false; Espace.aller("declarer"); }
     else Espace.rafraichir();
@@ -179,10 +183,10 @@ function formulaireVerger(u, verger = null) {
 }
 
 /** A1 : fiche du verger avec l'historique de ses récoltes et alertes. */
-function ficheVerger(id) {
-  const v = Magasin.trouver("vergers", id);
-  const recoltes = Magasin.lire("recoltes").filter(r => r.vergerId === id);
-  const alertes = Magasin.lire("signalements").filter(s => s.vergerId === id);
+async function ficheVerger(v) {
+  const [toutesRecoltes, toutesAlertes] = await Promise.all([lireMesRecoltes(), lireMesAlertes()]);
+  const recoltes = toutesRecoltes.filter(r => r.vergerId === v.id);
+  const alertes = toutesAlertes.filter(s => s.vergerId === v.id);
   ouvrirFenetre(echapper(v.nom), `
     <p>${echapper(v.localisation)} · ${v.surface} ha · ${v.nombreArbres ?? "—"} arbres · ${echapper(v.variete)}<br>
        Maturité : <span class="badge badge-${v.niveauMaturite}">${NIVEAU_MAT[v.niveauMaturite].libelle}</span>
@@ -195,21 +199,18 @@ function ficheVerger(id) {
       `<li>${formaterDate(s.dateSignalement)} — ${echapper(s.type)} ${badgeStatut(STATUT_SIGNALEMENT, s.statut)}</li>`).join("")}</ul>`}`);
 }
 
-/** A2 + E2 : suppression avec confirmation, refusée si une récolte est en cours. */
-async function supprimerVerger(id) {
-  const v = Magasin.trouver("vergers", id);
-  const enCours = Magasin.lire("recoltes").filter(r => r.vergerId === id && !RECOLTE_FINALE.includes(r.statut));
-  if (enCours.length > 0) {
-    afficherToast("Suppression refusée",
-      `${echapper(v.nom)} a ${enCours.length} récolte(s) en cours de traitement (en attente, validée, planifiée ou en cours).`, "erreur");
-    return;
-  }
+/** A2 + E2 : suppression avec confirmation ; le serveur la refuse si une récolte est en cours. */
+async function supprimerVerger(v) {
   const ok = await demanderConfirmation("Supprimer ce verger ?",
     `Le verger <strong>${echapper(v.nom)}</strong> sera retiré de votre liste et de la carte.`, "Supprimer");
   if (!ok) return;                     // l'agriculteur annule : rien ne change
-  Magasin.supprimer("vergers", id);
-  afficherToast("Verger supprimé", `${echapper(v.nom)} a été supprimé.`);
-  Espace.rafraichir();
+  try {
+    await Api.supprimer(`/api/vergers/${v.id}`);
+    afficherToast("Verger supprimé", `${echapper(v.nom)} a été supprimé.`);
+    Espace.rafraichir();
+  } catch (e) {
+    afficherToast("Suppression refusée", e.message, "erreur");      // E2 : récolte en cours
+  }
 }
 
 /* =====================================================================
@@ -221,8 +222,8 @@ Espace.enregistrer("declarer", {
          <ul><li><strong>Planifiée</strong> : indiquez la date souhaitée (aujourd'hui ou plus tard).</li>
          <li><strong>Urgente</strong> : indiquez le motif (maturité avancée, risque météo). La demande sera traitée en priorité.</li></ul>
          <p>La coopérative examine ensuite votre demande ; vous suivez son statut dans « Mes récoltes ».</p>`,
-  afficher(conteneur, u) {
-    const vergers = mesVergers(u);
+  async afficher(conteneur, u) {
+    const [vergers, varietes] = await Promise.all([lireMesVergers(), chargerVarietes()]);
     if (vergers.length === 0) {          // A2 : aucun verger → on propose d'en ajouter un
       conteneur.innerHTML = `<div class="carte-ui vide"><i data-lucide="trees"></i>
         <p>Vous devez d'abord enregistrer un verger pour déclarer une récolte.</p>
@@ -243,7 +244,7 @@ Espace.enregistrer("declarer", {
           <div class="erreur-msg"></div></div>
         <div class="grille-form">
           <div class="champ"><label for="r-variete">Variété d'olives <span class="obligatoire">*</span></label>
-            <select id="r-variete" name="variete"><option value="">— Choisir —</option>${options(listeVarietes().map(x => [x, x]))}</select><div class="erreur-msg"></div></div>
+            <select id="r-variete" name="variete"><option value="">— Choisir —</option>${options(varietes.map(x => [x, x]))}</select><div class="erreur-msg"></div></div>
           <div class="champ"><label for="r-quantite">Quantité estimée (kg) <span class="obligatoire">*</span></label>
             <input id="r-quantite" name="quantiteEstimee" type="number" min="1" step="1" inputmode="numeric"><div class="erreur-msg"></div></div>
         </div>
@@ -266,8 +267,8 @@ Espace.enregistrer("declarer", {
     });
     // La variété est pré-remplie avec celle du verger (modifiable)
     form.querySelector("#r-verger").addEventListener("change", e => {
-      const v = Magasin.trouver("vergers", e.target.value);
-      if (v) form.querySelector("#r-variete").value = listeVarietes().includes(v.variete) ? v.variete : "Autre";
+      const v = vergers.find(x => x.id === Number(e.target.value));
+      if (v) form.querySelector("#r-variete").value = varietes.includes(v.variete) ? v.variete : "Autre";
     });
 
     brancherValidation(form, {
@@ -283,45 +284,41 @@ Espace.enregistrer("declarer", {
 
 async function enregistrerDeclaration(d, u) {
   const urgente = d.type === "URGENTE";
-  const vergerId = Number(d.vergerId);
-  const date = urgente ? aujourdhui() : d.dateSouhaitee;     // urgente = dès que possible
-
-  // E2 : une demande est déjà en attente pour ce verger à la même date
-  const doublon = Magasin.lire("recoltes").find(r =>
-    r.vergerId === vergerId && r.statut === "EN_ATTENTE" && r.dateSouhaitee === date);
-  if (doublon) {
-    const ok = await demanderConfirmation("Demande déjà existante",
-      `Une demande est déjà en attente pour <strong>${echapper(nomVerger(vergerId))}</strong> le ${formaterDate(date)}.
-       Voulez-vous l'ouvrir pour demander sa modification ?`, "Voir la demande");
-    if (ok) { Espace.aller("recoltes"); setTimeout(() => detailRecolte(doublon.id, u), 50); }
+  let recolte;
+  try {
+    // POST /api/recoltes (= record Java DonneesDeclaration). Urgente : le serveur prend la date du jour.
+    recolte = await Api.envoyer("/api/recoltes", {
+      vergerId: Number(d.vergerId), type: d.type, variete: d.variete, quantiteEstimee: Number(d.quantiteEstimee),
+      dateSouhaitee: urgente ? null : d.dateSouhaitee, motifUrgence: urgente ? d.motifUrgence : ""
+    });
+  } catch (e) {
+    if (e.code === "CONFLIT") {
+      // E2 : une demande est déjà en attente pour ce verger à la même date → proposer de l'ouvrir
+      const ok = await demanderConfirmation("Demande déjà existante",
+        `${echapper(e.message)}<br>Voulez-vous l'ouvrir pour demander sa modification ?`, "Voir la demande");
+      if (ok) { Espace.aller("recoltes"); detailRecolte(e.idExistant, u); }
+    } else {
+      afficherToast("Demande non enregistrée", e.message, "erreur");
+    }
     return;
   }
-
-  const recolte = Magasin.ajouter("recoltes", {
-    vergerId, type: d.type, variete: d.variete, quantiteEstimee: Number(d.quantiteEstimee), quantiteRecoltee: 0,
-    dateSouhaitee: date, motifUrgence: urgente ? d.motifUrgence : "", prioritaire: urgente, avancement: 0,
-    statut: "EN_ATTENTE", tourneeId: null, dateDeclaration: maintenant()
-  });
-  notifierProfil("ResponsableCollecte", urgente
-    ? `Nouvelle récolte URGENTE déclarée : ${nomVerger(vergerId)} (${d.motifUrgence}).`
-    : `Nouvelle demande de récolte : ${nomVerger(vergerId)}, souhaitée le ${formaterDate(date)}.`);
   afficherToast("Demande enregistrée", "La coopérative a été prévenue. Vous pouvez suivre votre demande ici.");
   Espace.aller("recoltes");
-  setTimeout(() => detailRecolte(recolte.id, u), 50);     // étape 7 : afficher le suivi de la demande
+  detailRecolte(recolte.id, u);           // étape 7 : afficher le suivi de la demande
 }
 
 /* =====================================================================
    2.4.5 Signaler une alerte
    ===================================================================== */
-const RAYON_VERGER_KM = 3;      // tolérance « position dans le verger » (E1)
+const RAYON_VERGER_KM = 3;      // tolérance « position dans le verger » (E1), la même que le serveur
 
 Espace.enregistrer("signaler", {
   titre: "Signaler une alerte",
   aide: `<p>Prévenez la coopérative d'une maturité optimale ou d'un problème (pluie, ravageurs…).</p>
          <ul><li>Choisissez le verger : la carte se centre dessus et le cercle montre la zone acceptée.</li>
          <li>Indiquez votre position avec le bouton GPS, ou touchez la carte si la géolocalisation est refusée.</li></ul>`,
-  afficher(conteneur, u) {
-    const vergers = mesVergers(u);
+  async afficher(conteneur, u) {
+    const vergers = await lireMesVergers();
     if (vergers.length === 0) {
       conteneur.innerHTML = blocVide("trees", 'Ajoutez d\'abord un verger dans <a href="#vergers">Mes vergers</a>.');
       return;
@@ -357,12 +354,13 @@ Espace.enregistrer("signaler", {
 
     const form = conteneur.querySelector("#form-alerte");
     const selectVerger = form.querySelector("#s-verger");
+    const vergerChoisi = () => vergers.find(v => v.id === Number(selectVerger.value));
     let selecteur = null, cercle = null;
     if (typeof L !== "undefined") {
       selecteur = brancherSelecteurPosition("s-carte", form.querySelector("#s-lat"), form.querySelector("#s-lng"), form.querySelector("#s-gps"));
       // Quand on choisit le verger, la carte se centre dessus et montre la zone acceptée
       selectVerger.addEventListener("change", () => {
-        const v = Magasin.trouver("vergers", selectVerger.value);
+        const v = vergerChoisi();
         if (!v) return;
         cercle?.remove();
         cercle = L.circle([v.latitude, v.longitude], { radius: RAYON_VERGER_KM * 1000, color: "#556B2F", weight: 1, fillOpacity: .08 })
@@ -371,15 +369,15 @@ Espace.enregistrer("signaler", {
       });
     }
 
-    // E1 : la position doit se trouver dans le verger (à moins de RAYON_VERGER_KM)
+    // E1 : la position doit se trouver dans le verger (contrôle immédiat ; le serveur le refait)
     const dansLeVerger = valeur => {
-      const v = Magasin.trouver("vergers", selectVerger.value);
+      const v = vergerChoisi();
       if (!valeur || !v) return null;
       const d = distanceKm(Number(valeur), Number(form.querySelector("#s-lng").value), v.latitude, v.longitude);
       return d > RAYON_VERGER_KM ? `Position hors du verger (à ${d.toFixed(1)} km). Touchez la carte dans le cercle.` : null;
     };
 
-    // A2 : photo jointe, réduite avant d'être gardée (texte « data URL » base64)
+    // A2 : photo jointe, réduite avant l'envoi (texte « data URL » base64)
     let photo = null;
     const champPhoto = form.querySelector("#s-photo");
     const apercu = form.querySelector("#s-apercu");
@@ -399,7 +397,7 @@ Espace.enregistrer("signaler", {
       "s-type": [Regles.obligatoire("Choisissez le type d'alerte.")],
       "s-description": [Regles.obligatoire("Décrivez la situation."), Regles.longueurMin(10, "Au moins 10 caractères.")],
       "s-lat": [Regles.obligatoire("Indiquez la position : bouton GPS ou clic sur la carte."), dansLeVerger]
-    }, d => enregistrerAlerte({ ...d, photo }, u));
+    }, d => enregistrerAlerte({ ...d, photo }));
   }
 });
 
@@ -424,33 +422,28 @@ function reduireImage(fichier, taille) {
   });
 }
 
-async function enregistrerAlerte(d, u) {
-  const vergerId = Number(d.vergerId);
-  // E2 : une alerte du même type est déjà ouverte pour ce verger → proposer de la compléter
-  const existante = Magasin.lire("signalements").find(s =>
-    s.vergerId === vergerId && s.type === d.type && ["NOUVELLE", "EN_COURS"].includes(s.statut));
-  if (existante) {
-    const ok = await demanderConfirmation("Alerte déjà ouverte",
-      `Une alerte « ${echapper(d.type)} » est déjà ouverte pour <strong>${echapper(nomVerger(vergerId))}</strong>.
-       Voulez-vous la compléter avec votre description ?`, "Compléter l'alerte");
-    if (!ok) return;
-    Magasin.ajouter("suivisSignalement", {
-      signalementId: existante.id, date: maintenant(), nouveauStatut: existante.statut,
-      commentaire: `Complément de l'agriculteur : ${d.description.trim()}`, photo: d.photo
-    });
-    notifierProfil("ResponsableCollecte", `Alerte « ${d.type} » complétée : ${nomVerger(vergerId)}.`);
-    afficherToast("Alerte complétée", "Votre complément a été transmis à la coopérative.");
-    Espace.aller("alertes");
-    return;
-  }
-
-  Magasin.ajouter("signalements", {
-    vergerId, agriculteurId: u.id, dateSignalement: maintenant(), type: d.type, gravite: d.gravite,
-    description: d.description.trim(), statut: "NOUVELLE", latitude: Number(d.latitude), longitude: Number(d.longitude),
-    photo: d.photo          // ⚠ attribut ajouté (null si pas de photo)
+async function enregistrerAlerte(d) {
+  // POST /api/alertes (= record Java DonneesSignalement)
+  const alerte = completer => Api.envoyer("/api/alertes", {
+    vergerId: Number(d.vergerId), type: d.type, gravite: d.gravite, description: d.description.trim(),
+    latitude: Number(d.latitude), longitude: Number(d.longitude), photo: d.photo, completerSiExistante: completer
   });
-  notifierProfil("ResponsableCollecte", `Nouvelle alerte « ${d.type} » : ${nomVerger(vergerId)}.`);
-  afficherToast("Alerte envoyée", "Le responsable de collecte a été prévenu.");
+  try {
+    await alerte(false);
+    afficherToast("Alerte envoyée", "Le responsable de collecte a été prévenu.");
+  } catch (e) {
+    if (e.code !== "CONFLIT") { afficherToast("Alerte non envoyée", e.message, "erreur"); return; }
+    // E2 : une alerte du même type est déjà ouverte pour ce verger → proposer de la compléter
+    const ok = await demanderConfirmation("Alerte déjà ouverte", echapper(e.message), "Compléter l'alerte");
+    if (!ok) return;
+    try {
+      await alerte(true);
+      afficherToast("Alerte complétée", "Votre complément a été transmis à la coopérative.");
+    } catch (e2) {
+      afficherToast("Alerte non envoyée", e2.message, "erreur");
+      return;
+    }
+  }
   Espace.aller("alertes");
 }
 
@@ -462,14 +455,18 @@ Espace.enregistrer("recoltes", {
   aide: `<p>Vos récoltes déclarées et leur statut. Touchez « Détails » pour voir la tournée prévue.</p>
          <p>Avant le <strong>démarrage de la tournée</strong>, vous pouvez demander une modification (date, quantité)
          ou l'annulation : la coopérative examinera votre demande.</p>`,
-  afficher(conteneur, u) {
-    const recoltes = mesRecoltes(u);
+  async afficher(conteneur, u) {
+    const [recoltes, vergers] = await Promise.all([lireMesRecoltes(), lireMesVergers()]);
     if (recoltes.length === 0) {         // E2
       conteneur.innerHTML = `<div class="carte-ui vide"><i data-lucide="clipboard-list"></i>
         <p>Vous n'avez encore déclaré aucune récolte.</p><a class="btn btn-principal" href="#declarer">Déclarer une récolte</a></div>`;
       return;
     }
-    const demandes = Magasin.lire("demandesModification");
+    const nomVerger = nommeur(vergers);
+    // Demandes de modification / annulation en examen (seulement pour les récoltes encore actives)
+    const actives = recoltes.filter(r => !RECOLTE_FINALE.includes(r.statut));
+    const demandes = (await Promise.all(actives.map(r => Api.lire(`/api/recoltes/${r.id}/demandes`)))).flat();
+
     conteneur.innerHTML = `<div class="liste-cartes">${recoltes.map(r => {
       const demandeEnCours = demandes.some(dm => dm.recolteId === r.id && dm.statut === "EN_ATTENTE");
       return `
@@ -496,25 +493,32 @@ Espace.enregistrer("recoltes", {
   }
 });
 
-/** Raison pour laquelle on ne peut plus rien demander ; null si c'est encore possible. */
-function raisonRefusDemande(r) {
+/** Raison pour laquelle on ne peut plus rien demander ; null si c'est encore possible (le serveur revérifie). */
+function raisonRefusDemande(r, tournee, demandes) {
   if (RECOLTE_FINALE.includes(r.statut)) return `La récolte est « ${STATUT_RECOLTE[r.statut].libelle} » : plus aucune demande possible.`;
-  const t = r.tourneeId ? Magasin.trouver("tournees", r.tourneeId) : null;
-  if (r.statut === "EN_COURS" || (t && t.statut !== "PLANIFIEE"))
+  if (r.statut === "EN_COURS" || (tournee && tournee.statut !== "PLANIFIEE"))
     return "La tournée a déjà démarré : la modification ou l'annulation n'est plus possible.";      // E1
-  if (Magasin.lire("demandesModification").some(dm => dm.recolteId === r.id && dm.statut === "EN_ATTENTE"))
+  if (demandes.some(dm => dm.statut === "EN_ATTENTE"))
     return "Une demande est déjà en cours d'examen pour cette récolte.";
   return null;
 }
 
-function detailRecolte(id, u) {
-  const r = Magasin.trouver("recoltes", id);
-  const t = r.tourneeId ? Magasin.trouver("tournees", r.tourneeId) : null;
-  const demandes = Magasin.lire("demandesModification").filter(dm => dm.recolteId === id);
+async function detailRecolte(id, u) {
+  let r, demandes, tournees, vergers;
+  try {
+    [r, demandes, tournees, vergers] = await Promise.all([
+      Api.lire(`/api/recoltes/${id}`), Api.lire(`/api/recoltes/${id}/demandes`), lireMesTournees(), lireMesVergers()]);
+  } catch (e) {
+    afficherToast("Récolte indisponible", e.message, "erreur");
+    return;
+  }
+  const nomVerger = nommeur(vergers)(r.vergerId);
+  const infoTournee = tournees.find(x => x.tournee.id === r.tourneeId);
+  const t = infoTournee?.tournee;
   const ligne = (libelle, valeur) => `<tr><th style="background:none;color:var(--gris);font-weight:500">${libelle}</th><td>${valeur}</td></tr>`;
   const actionsPossibles = !RECOLTE_FINALE.includes(r.statut);
 
-  const fenetre = ouvrirFenetre(`Récolte — ${echapper(nomVerger(r.vergerId))}`, `
+  const fenetre = ouvrirFenetre(`Récolte — ${echapper(nomVerger)}`, `
     <table class="tableau" style="font-size:.9rem">
       ${ligne("Statut", badgeStatut(STATUT_RECOLTE, r.statut))}
       ${ligne("Type", badgeStatut(TYPE_RECOLTE, r.type) + (r.motifUrgence ? ` — ${echapper(r.motifUrgence)}` : ""))}
@@ -523,30 +527,32 @@ function detailRecolte(id, u) {
       ${r.quantiteRecoltee ? ligne("Quantité récoltée", kg(r.quantiteRecoltee)) : ""}
       ${ligne("Date souhaitée", formaterDate(r.dateSouhaitee))}
       ${ligne("Déclarée le", formaterDate(r.dateDeclaration))}
+      ${r.motifRefus ? ligne("Motif du refus", echapper(r.motifRefus)) : ""}
     </table>
     <h3 style="font-size:1rem;margin-top:1rem">Tournée prévue</h3>
     ${t ? `<p>${formaterDate(t.date)} · ${CRENEAUX[t.creneau]} ${badgeStatut(STATUT_TOURNEE, t.statut)}<br>
-            Chef d'équipe : ${echapper(nomUtilisateur(t.chefEquipeId))}<br>
-            Pressoir : ${echapper(Magasin.trouver("pressoirs", t.pressoirId)?.nom ?? "—")}</p>`
+            Chef d'équipe : ${echapper(infoTournee.chefEquipe)}<br>
+            Pressoir : ${echapper(infoTournee.pressoir)}</p>`
          : "<p>Pas encore de tournée : la demande doit être validée puis planifiée par la coopérative.</p>"}
     ${demandes.length ? `<h3 style="font-size:1rem;margin-top:1rem">Mes demandes</h3><ul>${demandes.map(dm =>
       `<li>${formaterDate(dm.dateDemande)} — ${dm.type === "ANNULATION" ? "Annulation" : "Modification"} :
        ${echapper(dm.motif)} <span class="badge ${{ EN_ATTENTE: "badge-ambre", ACCEPTEE: "badge-vert", REFUSEE: "badge-rouge" }[dm.statut]}">${
-         { EN_ATTENTE: "En examen", ACCEPTEE: "Acceptée", REFUSEE: "Refusée" }[dm.statut]}</span></li>`).join("")}</ul>` : ""}`,
+         { EN_ATTENTE: "En examen", ACCEPTEE: "Acceptée", REFUSEE: "Refusée" }[dm.statut]}</span>
+       ${dm.motifRefus ? `<br><em>${echapper(dm.motifRefus)}</em>` : ""}</li>`).join("")}</ul>` : ""}`,
     actionsPossibles ? `
       <button class="btn btn-secondaire" data-modif><i data-lucide="pencil"></i>Demander une modification</button>
       <button class="btn btn-contour" data-annul><i data-lucide="x"></i>Demander l'annulation</button>` : "");
 
-  fenetre.querySelector("[data-modif]")?.addEventListener("click", () => { fenetre.close(); demanderModification(r, u); });
-  fenetre.querySelector("[data-annul]")?.addEventListener("click", () => { fenetre.close(); demanderAnnulation(r, u); });
+  const refus = raisonRefusDemande(r, t, demandes);
+  fenetre.querySelector("[data-modif]")?.addEventListener("click", () => { fenetre.close(); demanderModification(r, nomVerger, refus); });
+  fenetre.querySelector("[data-annul]")?.addEventListener("click", () => { fenetre.close(); demanderAnnulation(r, nomVerger, refus); });
 }
 
 /** A1 : demande de modification (nouvelle date et/ou quantité + motif). */
-function demanderModification(r, u) {
-  const refus = raisonRefusDemande(r);
+function demanderModification(r, nomVerger, refus) {
   if (refus) { afficherToast("Demande refusée", refus, "erreur"); return; }
   const champs = `
-    <p>Récolte du verger <strong>${echapper(nomVerger(r.vergerId))}</strong> : ${kg(r.quantiteEstimee)}, le ${formaterDate(r.dateSouhaitee)}.</p>
+    <p>Récolte du verger <strong>${echapper(nomVerger)}</strong> : ${kg(r.quantiteEstimee)}, le ${formaterDate(r.dateSouhaitee)}.</p>
     <div class="grille-form">
       <div class="champ"><label for="m-date">Nouvelle date</label><input id="m-date" name="nouvelleDate" type="date" min="${aujourdhui()}"><div class="erreur-msg"></div></div>
       <div class="champ"><label for="m-quantite">Nouvelle quantité (kg)</label><input id="m-quantite" name="nouvelleQuantite" type="number" min="1"><div class="erreur-msg"></div></div>
@@ -558,33 +564,34 @@ function demanderModification(r, u) {
                (v) => (!v && !document.getElementById("m-quantite").value ? "Indiquez une nouvelle date ou une nouvelle quantité." : null)],
     "m-quantite": [nombrePositif("La quantité doit être supérieure à 0.")],
     "m-motif": [Regles.obligatoire("Le motif est obligatoire.")]
-  }, d => {
-    Magasin.ajouter("demandesModification", {
-      recolteId: r.id, agriculteurId: u.id, type: "MODIFICATION", motif: d.motif.trim(),
-      nouvelleDate: d.nouvelleDate || null, nouvelleQuantite: d.nouvelleQuantite ? Number(d.nouvelleQuantite) : null,
-      statut: "EN_ATTENTE", dateDemande: maintenant()
-    });
-    notifierProfil("ResponsableCollecte", `Demande de modification de récolte : ${nomVerger(r.vergerId)}.`);
+  }, async d => {
+    try {
+      await Api.envoyer(`/api/recoltes/${r.id}/modification`, {      // = record DonneesDemandeModification
+        nouvelleDate: d.nouvelleDate || null, nouvelleQuantite: d.nouvelleQuantite ? Number(d.nouvelleQuantite) : null,
+        motif: d.motif.trim()
+      });
+    } catch (e) {
+      return e.message;
+    }
     afficherToast("Demande envoyée", "Le responsable de collecte va examiner votre demande de modification.");
     Espace.rafraichir();
   });
 }
 
 /** A2 : demande d'annulation (motif + confirmation). */
-function demanderAnnulation(r, u) {
-  const refus = raisonRefusDemande(r);
+function demanderAnnulation(r, nomVerger, refus) {
   if (refus) { afficherToast("Demande refusée", refus, "erreur"); return; }
   ouvrirFormulaire("Demander l'annulation", `
-    <p>Vous demandez l'annulation de la récolte du verger <strong>${echapper(nomVerger(r.vergerId))}</strong>
+    <p>Vous demandez l'annulation de la récolte du verger <strong>${echapper(nomVerger)}</strong>
        (${kg(r.quantiteEstimee)}, le ${formaterDate(r.dateSouhaitee)}).</p>
     <div class="champ"><label for="a-motif">Motif <span class="obligatoire">*</span></label>
       <textarea id="a-motif" name="motif" rows="2"></textarea><div class="erreur-msg"></div></div>`,
-  { "a-motif": [Regles.obligatoire("Le motif est obligatoire.")] }, d => {
-    Magasin.ajouter("demandesModification", {
-      recolteId: r.id, agriculteurId: u.id, type: "ANNULATION", motif: d.motif.trim(),
-      nouvelleDate: null, nouvelleQuantite: null, statut: "EN_ATTENTE", dateDemande: maintenant()
-    });
-    notifierProfil("ResponsableCollecte", `Demande d'annulation de récolte : ${nomVerger(r.vergerId)}.`);
+  { "a-motif": [Regles.obligatoire("Le motif est obligatoire.")] }, async d => {
+    try {
+      await Api.envoyer(`/api/recoltes/${r.id}/annulation`, { motif: d.motif.trim() });
+    } catch (e) {
+      return e.message;
+    }
     afficherToast("Demande envoyée", "Le responsable de collecte va examiner votre demande d'annulation.");
     Espace.rafraichir();
   });
@@ -596,16 +603,18 @@ function demanderAnnulation(r, u) {
 Espace.enregistrer("alertes", {
   titre: "Mes alertes",
   aide: "<p>Le suivi de vos alertes : Nouvelle → En cours → Traitée (ou Rejetée), avec les commentaires de la coopérative.</p>",
-  afficher(conteneur, u) {
-    const alertes = mesSignalements(u);
+  async afficher(conteneur) {
+    const [alertes, vergers] = await Promise.all([lireMesAlertes(), lireMesVergers()]);
     if (alertes.length === 0) {
       conteneur.innerHTML = `<div class="carte-ui vide"><i data-lucide="siren"></i>
         <p>Aucune alerte envoyée.</p><a class="btn btn-principal" href="#signaler">Signaler une alerte</a></div>`;
       return;
     }
-    const suivis = Magasin.lire("suivisSignalement");
-    conteneur.innerHTML = `<div class="liste-cartes">${alertes.map(s => {
-      const historique = suivis.filter(x => x.signalementId === s.id);
+    const nomVerger = nommeur(vergers);
+    // Historique (SuiviSignalement) de chaque alerte, demandé en parallèle
+    const historiques = await Promise.all(alertes.map(s => Api.lire(`/api/alertes/${s.id}/historique`)));
+    conteneur.innerHTML = `<div class="liste-cartes">${alertes.map((s, i) => {
+      const historique = historiques[i];
       return `
       <article class="carte-ui">
         <div class="element-liste">
@@ -633,34 +642,25 @@ Espace.enregistrer("alertes", {
 Espace.enregistrer("tournees", {
   titre: "Mes tournées",
   aide: `<p>Les tournées de collecte qui passent par vos vergers : statut, avancement sur vos vergers,
-         heure d'arrivée prévue et pressoir de destination. L'écran se met à jour quand le chef d'équipe avance.</p>`,
-  afficher(conteneur, u) {
-    const recoltes = mesRecoltes(u).filter(r => r.tourneeId);
-    const tournees = [...new Set(recoltes.map(r => r.tourneeId))]
-      .map(id => Magasin.trouver("tournees", id)).filter(Boolean)
-      .sort((a, b) => b.date.localeCompare(a.date));
+         heure d'arrivée prévue et pressoir de destination. Revenez sur cet écran pour voir l'avancement du chef d'équipe.</p>`,
+  async afficher(conteneur) {
+    const [tournees, vergers] = await Promise.all([lireMesTournees(), lireMesVergers()]);
     if (tournees.length === 0) {          // E1
       conteneur.innerHTML = blocVide("route", "Aucune tournée ne concerne vos vergers pour le moment.");
       return;
     }
-    const suivis = Magasin.lire("suivisTournee");
-    const receptions = Magasin.lire("receptions");
-    conteneur.innerHTML = `<div class="liste-cartes">${tournees.map(t => {
-      const miennes = recoltes.filter(r => r.tourneeId === t.id);
-      const historique = suivis.filter(s => s.tourneeId === t.id).sort((a, b) => a.dateMiseAJour.localeCompare(b.dateMiseAJour));
-      const derniere = historique.at(-1);
-      const bilan = receptions.filter(x => x.tourneeId === t.id);
-      return `
+    const nomVerger = nommeur(vergers);
+    conteneur.innerHTML = `<div class="liste-cartes">${tournees.map(({ tournee: t, pressoir, chefEquipe, mesRecoltes, derniereEtape, bilan }) => `
       <article class="carte-ui">
         <div class="element-liste">
           <h3>Tournée n°${t.id} — ${formaterDate(t.date)}</h3>
           ${badgeStatut(STATUT_TOURNEE, t.statut)}
         </div>
         <div class="details" style="font-size:.88rem;color:var(--gris);margin:.25rem 0 .75rem">
-          Arrivée prévue : ${CRENEAUX[t.creneau]} · Pressoir : ${echapper(Magasin.trouver("pressoirs", t.pressoirId)?.nom ?? "—")}
-          · Chef d'équipe : ${echapper(nomUtilisateur(t.chefEquipeId))}
+          Arrivée prévue : ${CRENEAUX[t.creneau]} · Pressoir : ${echapper(pressoir)}
+          · Chef d'équipe : ${echapper(chefEquipe)}
         </div>
-        ${miennes.map(r => `
+        ${mesRecoltes.map(r => `
           <div style="margin-bottom:.6rem">
             <div style="display:flex;justify-content:space-between;font-size:.9rem">
               <span>${echapper(nomVerger(r.vergerId))}</span>
@@ -670,9 +670,8 @@ Espace.enregistrer("tournees", {
           </div>`).join("")}
         ${t.statut === "TERMINEE" && bilan.length ? `<p style="margin:.5rem 0 0"><strong>Bilan au pressoir :</strong> ${bilan.map(x =>
           `${kg(x.poids)}, qualité ${echapper(x.qualite)}`).join(" ; ")}</p>` : ""}
-        <p class="aide-champ" style="margin:.5rem 0 0">Dernière mise à jour : ${derniere ? formaterDate(derniere.dateMiseAJour) +
-          " (" + echapper(derniere.etape ?? STATUT_TOURNEE[derniere.nouveauStatut].libelle) + ")" : "—"}</p>
-      </article>`;
-    }).join("")}</div>`;
+        <p class="aide-champ" style="margin:.5rem 0 0">Dernière mise à jour : ${derniereEtape ? formaterDate(derniereEtape.dateMiseAJour) +
+          " (" + echapper(derniereEtape.etape ?? STATUT_TOURNEE[derniereEtape.nouveauStatut].libelle) + ")" : "—"}</p>
+      </article>`).join("")}</div>`;
   }
 });

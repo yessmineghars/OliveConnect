@@ -6,9 +6,11 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Objects;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import tn.isims.oliveconnect.commun.ConflitException;
+import tn.isims.oliveconnect.commun.Formats;
 import tn.isims.oliveconnect.commun.ObjetIntrouvableException;
 import tn.isims.oliveconnect.commun.RegleMetierException;
 import tn.isims.oliveconnect.commun.StatutDemande;
@@ -146,8 +148,25 @@ public class GestionnaireComptes {
         if (d.motDePasse() == null || !motDePasseFort(d.motDePasse())) {
             throw new RegleMetierException("Mot de passe trop faible : 8 caractères minimum, avec au moins une lettre et un chiffre.");
         }
+        String email = d.email().trim();
+        // E2 (fiche 2.4.1) : l'e-mail ou la CIN est déjà associé à un compte
+        // (la CIN n'est connue que par les demandes ACCEPTÉES, qui ont créé un compte).
+        boolean cinDejaInscrite = demandesInscription.rechercherParStatut(StatutDemande.ACCEPTEE).stream()
+                .anyMatch(x -> Objects.equals(x.getCin(), d.cin()));
+        if (utilisateurs.trouverParEmail(email).isPresent() || cinDejaInscrite) {
+            throw new ConflitException("Un compte existe déjà avec cet e-mail ou cette CIN. Connectez-vous ; "
+                    + "en cas d'oubli du mot de passe, contactez l'administrateur.", null);
+        }
+        // A1 (fiche 2.4.1) : une demande est déjà en attente → on indique son état au lieu d'en créer une 2e
+        demandesInscription.rechercherParStatut(StatutDemande.EN_ATTENTE).stream()
+                .filter(x -> x.getEmail().equalsIgnoreCase(email) || Objects.equals(x.getCin(), d.cin()))
+                .findFirst()
+                .ifPresent(x -> {
+                    throw new ConflitException("Vous avez déjà une demande d'inscription en attente, déposée le "
+                            + Formats.date(x.getDateDemande()) + ". L'administrateur va l'examiner.", x.getId());
+                });
         DemandeInscription demande = new DemandeInscription(d.nom().trim(), d.prenom().trim(), d.cin(), d.telephone(),
-                d.email().trim(), d.adresse().trim(), d.nbVergers(), d.localisationVergers(), LocalDate.now(horloge));
+                email, d.adresse().trim(), d.nbVergers(), d.localisationVergers(), LocalDate.now(horloge));
         demande.setMotDePasse(chiffreur.encode(d.motDePasse()));      // chiffré dès le dépôt de la demande
         demandesInscription.enregistrer(demande);
         notifications.notifierProfil("Administrateur",

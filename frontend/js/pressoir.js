@@ -3,37 +3,34 @@
    Cas 2.4.15 « Enregistrer les informations d'une réception d'olives »
    Classe frontière IHM_Reception ; classe ReceptionOlives.
    Association ResponsablePressoir → Pressoir (⚠ ajoutée) : utilisateur.pressoirId.
+   Étape 5 : API /api/receptions/… (GestionnaireReceptions). Le serveur vérifie que
+   la tournée va vers MON pressoir, que la benne en fait partie et n'est pas déjà reçue,
+   met à jour la capacité et termine la tournée quand toutes les bennes sont reçues.
    ===================================================================== */
 
 const CATEGORIES = ["Extra", "Première", "Seconde"];
 const ETATS_SANITAIRES = ["Sain", "Légèrement abîmé", "Abîmé"];
 
-const monPressoir = u => Magasin.trouver("pressoirs", u.pressoirId);
+const lireMonPressoir = () => Api.lire("/api/receptions/mon-pressoir");
 
-/** Bennes affectées à une tournée, avec leur éventuelle réception. */
-function bennesDeTournee(tourneeId) {
-  const receptions = Magasin.lire("receptions").filter(x => x.tourneeId === tourneeId);
-  return Magasin.lire("affectations").filter(a => a.tourneeId === tourneeId && a.statut !== "ANNULEE")
-    .map(a => Magasin.trouver("ressources", a.ressourceId)).filter(r => r?.type === "Benne")
-    .map(b => ({ benne: b, reception: receptions.find(x => x.benneId === b.id) }));
-}
+/** Détail d'une tournée : récoltes, bennes et leur réception (GET /api/tournees/{id}). */
+const lireDetail = id => Api.lire(`/api/tournees/${id}`);
 
-/** Tournées attendues : en route vers mon pressoir, ou terminées avec des bennes pas encore reçues. */
-function tourneesAttendues(u) {
-  return Magasin.lire("tournees").filter(t => t.pressoirId === u.pressoirId &&
-    (t.statut === "EN_COURS" || (t.statut === "TERMINEE" && bennesDeTournee(t.id).some(x => !x.reception))))
-    .sort((a, b) => a.date.localeCompare(b.date));
+/** Tournées EN_COURS ou TERMINEE vers mon pressoir, avec leur détail (pour la recherche A1). */
+async function tourneesVersMonPressoir(pressoirId) {
+  const [avenir, historique] = await Promise.all([Api.lire("/api/tournees?vue=avenir"), Api.lire("/api/tournees?vue=historique")]);
+  const miennes = [...avenir, ...historique].filter(t => t.pressoirId === pressoirId && ["EN_COURS", "TERMINEE"].includes(t.statut));
+  return Promise.all(miennes.map(t => lireDetail(t.id)));
 }
 
 Espace.enregistrer("accueil", {
-  resume(zone, u) {
-    const p = monPressoir(u);
-    const mesReceptions = Magasin.lire("receptions").filter(x => x.pressoirId === u.pressoirId);
+  async resume(zone) {
+    const [p, attendues, receptions] = await Promise.all([lireMonPressoir(), Api.lire("/api/receptions/attendues"), Api.lire("/api/receptions")]);
     zone.innerHTML = `<div class="tuiles">
       <div class="tuile"><div class="valeur">${kg(p.capaciteDisponibleKg)}</div><div class="libelle">Capacité disponible (${echapper(p.nom)})</div></div>
-      <div class="tuile"><div class="valeur">${tourneesAttendues(u).length}</div><div class="libelle">Tournées attendues</div></div>
-      <div class="tuile"><div class="valeur">${mesReceptions.filter(x => x.dateReception.startsWith(aujourdhui())).length}</div><div class="libelle">Réceptions aujourd'hui</div></div>
-      <div class="tuile"><div class="valeur">${kg(mesReceptions.reduce((s, x) => s + x.poids, 0))}</div><div class="libelle">Total reçu</div></div>
+      <div class="tuile"><div class="valeur">${attendues.length}</div><div class="libelle">Tournées attendues</div></div>
+      <div class="tuile"><div class="valeur">${receptions.filter(x => x.dateReception.startsWith(aujourdhui())).length}</div><div class="libelle">Réceptions aujourd'hui</div></div>
+      <div class="tuile"><div class="valeur">${kg(receptions.reduce((s, x) => s + x.poids, 0))}</div><div class="libelle">Total reçu</div></div>
     </div>`;
   }
 });
@@ -44,11 +41,13 @@ Espace.enregistrer("receptions", {
          <li>« Réceptionner » une benne : poids net, catégorie, état sanitaire, taux d'impuretés et capacité restante du pressoir.</li>
          <li>Une benne inconnue ? Cherchez la tournée par son numéro ou par le nom de la benne.</li></ol>
          <p>Quand toutes les bennes sont reçues, la tournée passe « Terminée ». Un bon de réception est affiché.</p>`,
-  afficher(conteneur, u) {
-    const p = monPressoir(u);
-    const attendues = tourneesAttendues(u);
-    const historique = Magasin.lire("receptions").filter(x => x.pressoirId === u.pressoirId)
-      .sort((a, b) => b.dateReception.localeCompare(a.dateReception));
+  async afficher(conteneur) {
+    const [p, attendues, historique] = await Promise.all([lireMonPressoir(), Api.lire("/api/receptions/attendues"), Api.lire("/api/receptions")]);
+    const details = await Promise.all(attendues.map(t => lireDetail(t.id)));
+    // Noms des bennes de l'historique : on les trouve dans le détail des tournées concernées
+    const detailsHisto = await Promise.all([...new Set(historique.map(x => x.tourneeId))].map(lireDetail));
+    const nomBenne = id => detailsHisto.flatMap(d => d.bennes).find(b => b.benne.id === id)?.benne.nom ?? "—";
+
     conteneur.innerHTML = `
       <div class="pile">
         <section class="carte-ui element-liste">
@@ -65,7 +64,7 @@ Espace.enregistrer("receptions", {
 
         <section>
           <h2 style="font-size:1.1rem">Tournées attendues</h2>
-          ${attendues.length ? `<div class="liste-cartes">${attendues.map(carteTourneeAttendue).join("")}</div>` : blocVide("truck", "Aucune tournée en route vers votre pressoir.")}
+          ${details.length ? `<div class="liste-cartes">${details.map(carteTourneeAttendue).join("")}</div>` : blocVide("truck", "Aucune tournée en route vers votre pressoir.")}
         </section>
 
         <section>
@@ -73,41 +72,43 @@ Espace.enregistrer("receptions", {
           ${historique.length ? `<div class="tableau-conteneur"><table class="tableau">
             <thead><tr><th>Date</th><th>Tournée</th><th>Benne</th><th>Poids net</th><th>Qualité</th><th>Conformité</th><th></th></tr></thead>
             <tbody>${historique.map(x => `<tr>
-              <td>${formaterDate(x.dateReception)}</td><td>n°${x.tourneeId}</td><td>${echapper(Magasin.trouver("ressources", x.benneId)?.nom ?? "—")}</td>
+              <td>${formaterDate(x.dateReception)}</td><td>n°${x.tourneeId}</td><td>${echapper(nomBenne(x.benneId))}</td>
               <td>${kg(x.poids)}</td><td>${echapper(x.qualite)}${x.etatSanitaire ? ` · ${echapper(x.etatSanitaire)}` : ""}</td>
               <td>${x.conforme === false ? '<span class="badge badge-rouge">Non conforme</span>' : '<span class="badge badge-vert">Conforme</span>'}</td>
               <td><button class="btn btn-contour btn-petit" data-bon="${x.id}">Bon</button></td></tr>`).join("")}</tbody></table></div>` : blocVide("scale", "Aucune réception enregistrée.")}
         </section>
       </div>`;
 
-    brancherBoutonsReception(conteneur, u);
-    conteneur.querySelector("#maj-capacite").addEventListener("click", () => modifierCapacite(u));
-    conteneur.querySelectorAll("[data-bon]").forEach(b => b.addEventListener("click", () => bonDeReception(Number(b.dataset.bon))));
+    brancherBoutonsReception(conteneur, p, details);
+    conteneur.querySelector("#maj-capacite").addEventListener("click", () => modifierCapacite(p));
+    conteneur.querySelectorAll("[data-bon]").forEach(b => b.addEventListener("click", () => bonDeReception(Number(b.dataset.bon), p)));
 
     // A1 : recherche d'une tournée par son numéro ou par le nom d'une benne
+    let candidates = null;               // chargées au premier caractère tapé
     const recherche = conteneur.querySelector("#recherche");
-    recherche.addEventListener("input", () => {
+    recherche.addEventListener("input", async () => {
       const texte = recherche.value.trim().toLowerCase();
       const zone = conteneur.querySelector("#resultats-recherche");
       if (!texte) { zone.innerHTML = ""; return; }
-      const trouvees = Magasin.lire("tournees").filter(t => ["EN_COURS", "TERMINEE"].includes(t.statut) &&
-        (String(t.id) === texte.replace(/^n°?\s*/, "") || bennesDeTournee(t.id).some(x => x.benne.nom.toLowerCase().includes(texte))));
+      candidates ??= await tourneesVersMonPressoir(p.id);
+      const trouvees = candidates.filter(d => String(d.tournee.id) === texte.replace(/^n°?\s*/, "")
+        || d.bennes.some(x => x.benne.nom.toLowerCase().includes(texte)));
       zone.innerHTML = trouvees.length ? `<div class="liste-cartes">${trouvees.map(carteTourneeAttendue).join("")}</div>`
         : '<p class="aide-champ">Aucune tournée en cours ou terminée ne correspond.</p>';
-      brancherBoutonsReception(zone, u);
+      brancherBoutonsReception(zone, p, trouvees);
       if (window.lucide) lucide.createIcons();
     });
   }
 });
 
-function carteTourneeAttendue(t) {
-  const bennes = bennesDeTournee(t.id);
-  const recolte = Magasin.lire("recoltes").filter(r => r.tourneeId === t.id).reduce((s, r) => s + r.quantiteRecoltee, 0);
+function carteTourneeAttendue(d) {
+  const t = d.tournee;
+  const recolte = d.recoltes.reduce((s, r) => s + r.quantiteRecoltee, 0);
   return `<article class="carte-ui">
     <div class="element-liste"><h3>Tournée n°${t.id} — ${formaterDate(t.date)}</h3>${badgeStatut(STATUT_TOURNEE, t.statut)}</div>
     <div class="aide-champ">Chef d'équipe : ${echapper(nomUtilisateur(t.chefEquipeId))} · Récolté annoncé : ${kg(recolte)}
       ${t.etapeCourante ? ` · ${echapper(t.etapeCourante)}` : ""}</div>
-    ${bennes.length === 0 ? "<p>Aucune benne affectée.</p>" : bennes.map(({ benne, reception }) => `
+    ${d.bennes.length === 0 ? "<p>Aucune benne affectée.</p>" : d.bennes.map(({ benne, reception }) => `
       <div class="element-liste" style="border-top:1px solid var(--bordure);padding:.5rem 0;margin-top:.5rem">
         <span><strong>${echapper(benne.nom)}</strong> (capacité ${kg(benne.capaciteKg)})</span>
         ${reception ? `<span class="badge badge-vert">Reçue : ${kg(reception.poids)}</span>`
@@ -116,20 +117,15 @@ function carteTourneeAttendue(t) {
   </article>`;
 }
 
-function brancherBoutonsReception(zone, u) {
+function brancherBoutonsReception(zone, p, details) {
   zone.querySelectorAll("[data-receptionner]").forEach(b => b.addEventListener("click", () => {
     const [tourneeId, benneId] = b.dataset.receptionner.split(":").map(Number);
-    formulaireReception(u, tourneeId, benneId);
+    const benne = details.find(d => d.tournee.id === tourneeId).bennes.find(x => x.benne.id === benneId).benne;
+    formulaireReception(p, tourneeId, benne);
   }));
 }
 
-function formulaireReception(u, tourneeId, benneId) {
-  const benne = Magasin.trouver("ressources", benneId);
-  const p = monPressoir(u);
-  if (Magasin.lire("receptions").some(x => x.tourneeId === tourneeId && x.benneId === benneId)) {
-    afficherToast("Déjà reçue", "Cette benne a déjà été réceptionnée.", "erreur");
-    return;
-  }
+function formulaireReception(p, tourneeId, benne) {
   const champs = `
     <p>Tournée n°${tourneeId} · ${echapper(benne.nom)} (capacité ${kg(benne.capaciteKg)})</p>
     <div class="grille-form">
@@ -156,22 +152,19 @@ function formulaireReception(u, tourneeId, benneId) {
     "rc-impuretes": [Regles.obligatoire(), v => (Number(v) < 0 || Number(v) > 100 ? "Pourcentage entre 0 et 100." : null)],
     "rc-commentaire": [v => (nonConforme() && !v.trim() ? "Le commentaire est obligatoire si la qualité est non conforme." : null)],
     "rc-capacite": [Regles.obligatoire(), Regles.motif(/^\d+$/, "Nombre entier positif ou nul.")]
-  }, d => {
-    const reception = Magasin.ajouter("receptions", {
-      tourneeId, benneId, pressoirId: p.id, dateReception: maintenant(), poids: Number(d.poids),
-      qualite: d.qualite, etatSanitaire: d.etatSanitaire, tauxImpuretes: Number(d.tauxImpuretes),
-      conforme: !nonConforme(), commentaire: nonConforme() ? d.commentaire.trim() : ""
-    });
-    Magasin.modifier("pressoirs", p.id, { capaciteDisponibleKg: Number(d.capacite) });
-    if (nonConforme()) {         // A2 : le responsable de collecte est prévenu
-      notifierProfil("ResponsableCollecte", `Réception NON CONFORME au ${p.nom} (tournée n°${tourneeId}, ${benne.nom}) : ${d.commentaire.trim()}`);
-    }
-    // Toutes les bennes reçues : la tournée est « Réceptionnée » (= TERMINEE, diagramme 3.12)
-    const t = Magasin.trouver("tournees", tourneeId);
-    if (t.statut === "EN_COURS" && bennesDeTournee(tourneeId).every(x => x.reception)) terminerTournee(tourneeId);
+  }, async d => {
+    // A2 (non conforme → responsable de collecte prévenu) et fin de tournée : faits par le serveur
+    let reception;
+    try {
+      reception = await Api.envoyer("/api/receptions", {
+        tourneeId, benneId: benne.id, poids: Number(d.poids), qualite: d.qualite, etatSanitaire: d.etatSanitaire,
+        tauxImpuretes: Number(d.tauxImpuretes), conforme: !nonConforme(),
+        commentaire: nonConforme() ? d.commentaire.trim() : "", nouvelleCapaciteKg: Number(d.capacite)
+      });
+    } catch (e) { return e.message; }
     afficherToast("Réception enregistrée", `${echapper(benne.nom)} : ${kg(d.poids)}.`);
     Espace.rafraichir();
-    bonDeReception(reception.id);          // étape 8 : afficher le bon de réception
+    bonDeReception(reception.id, p);          // afficher le bon de réception
   }, form => {
     form.querySelector("#rc-nonconforme").addEventListener("change", () => { form.querySelector("#bloc-commentaire").hidden = !nonConforme(); });
     const capacite = form.querySelector("#rc-capacite");
@@ -183,32 +176,33 @@ function formulaireReception(u, tourneeId, benneId) {
   });
 }
 
-function modifierCapacite(u) {
-  const p = monPressoir(u);
+function modifierCapacite(p) {
   ouvrirFormulaire("Capacité de traitement", `
     <div class="champ"><label for="cap-kg">Capacité disponible (kg) <span class="obligatoire">*</span></label>
       <input id="cap-kg" name="capacite" type="number" min="0" step="1" value="${p.capaciteDisponibleKg}"><div class="erreur-msg"></div></div>`,
-  { "cap-kg": [Regles.obligatoire(), Regles.motif(/^\d+$/, "Nombre entier positif ou nul.")] }, d => {
-    Magasin.modifier("pressoirs", p.id, { capaciteDisponibleKg: Number(d.capacite) });
+  { "cap-kg": [Regles.obligatoire(), Regles.motif(/^\d+$/, "Nombre entier positif ou nul.")] }, async d => {
+    try {
+      await Api.modifier("/api/receptions/capacite", { capaciteKg: Number(d.capacite) });
+    } catch (e) { return e.message; }
     afficherToast("Capacité mise à jour", `${echapper(p.nom)} : ${kg(d.capacite)} disponibles.`);
     Espace.rafraichir();
   });
 }
 
-/** Bon de réception (imprimable) — traçabilité. */
-function bonDeReception(id) {
-  const x = Magasin.trouver("receptions", id);
-  const t = Magasin.trouver("tournees", x.tourneeId);
-  const vergers = Magasin.lire("recoltes").filter(r => r.tourneeId === x.tourneeId).map(r => nomVerger(r.vergerId));
+/** Bon de réception (imprimable) — traçabilité. GET /api/receptions/{id} + détail de la tournée. */
+async function bonDeReception(id, p) {
+  const x = await Api.lire(`/api/receptions/${id}`);
+  const d = await lireDetail(x.tourneeId);
+  const benne = d.bennes.find(b => b.benne.id === x.benneId)?.benne;
   const fenetre = ouvrirFenetre(`Bon de réception n°${x.id}`, `
     <table class="tableau" style="font-size:.9rem">
-      <tr><th>Pressoir</th><td>${echapper(Magasin.trouver("pressoirs", x.pressoirId)?.nom ?? "—")}</td></tr>
+      <tr><th>Pressoir</th><td>${echapper(p.nom)}</td></tr>
       <tr><th>Date et heure</th><td>${formaterDate(x.dateReception)}</td></tr>
-      <tr><th>Tournée</th><td>n°${x.tourneeId} du ${formaterDate(t.date)} — chef d'équipe ${echapper(nomUtilisateur(t.chefEquipeId))}</td></tr>
-      <tr><th>Vergers</th><td>${vergers.map(echapper).join(", ") || "—"}</td></tr>
-      <tr><th>Benne</th><td>${echapper(Magasin.trouver("ressources", x.benneId)?.nom ?? "—")}</td></tr>
+      <tr><th>Tournée</th><td>n°${x.tourneeId} du ${formaterDate(d.tournee.date)} — chef d'équipe ${echapper(nomUtilisateur(d.tournee.chefEquipeId))}</td></tr>
+      <tr><th>Vergers</th><td>${d.recoltes.map(r => echapper(nomVerger(r.vergerId))).join(", ") || "—"}</td></tr>
+      <tr><th>Benne</th><td>${echapper(benne?.nom ?? "—")}</td></tr>
       <tr><th>Poids net</th><td><strong>${kg(x.poids)}</strong></td></tr>
-      <tr><th>Qualité</th><td>${echapper(x.qualite)}${x.etatSanitaire ? ` · ${echapper(x.etatSanitaire)}` : ""}${x.tauxImpuretes !== undefined ? ` · impuretés ${x.tauxImpuretes} %` : ""}</td></tr>
+      <tr><th>Qualité</th><td>${echapper(x.qualite)}${x.etatSanitaire ? ` · ${echapper(x.etatSanitaire)}` : ""} · impuretés ${x.tauxImpuretes} %</td></tr>
       <tr><th>Conformité</th><td>${x.conforme === false ? `Non conforme — ${echapper(x.commentaire)}` : "Conforme"}</td></tr>
     </table>`, `<button class="btn btn-secondaire" data-imprimer><i data-lucide="printer"></i>Imprimer</button>`);
   fenetre.querySelector("[data-imprimer]").addEventListener("click", () => window.print());

@@ -1,0 +1,2012 @@
+{
+  "info": {
+    "name": "OliveConnect – API REST (étapes 4 et 5)",
+    "description": "Scénario complet d'une journée de la coopérative, profil par profil.\n\nAVANT DE LANCER : démarrer le serveur (dans backend : .\\mvnw spring-boot:run). Les données sont en mémoire : redémarrer le serveur avant chaque exécution complète (sinon la déclaration devient un doublon, la benne est déjà reçue…).\n\nMot de passe de démonstration : olive2026. Lancer avec « Run collection » (dans l'ordre).",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "00 Public (sans connexion)",
+      "description": "Adresses ouvertes à tous : carte des vergers, pressoirs, demande d'inscription.",
+      "item": [
+        {
+          "name": "Carte : liste des vergers",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"200 OK\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"14 vergers\", () => pm.expect(pm.response.json()).to.have.lengthOf(14));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base}}/api/vergers",
+            "description": ""
+          }
+        },
+        {
+          "name": "Liste des pressoirs",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"200 OK\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"3 pressoirs\", () => pm.expect(pm.response.json()).to.have.lengthOf(3));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base}}/api/pressoirs",
+            "description": ""
+          }
+        },
+        {
+          "name": "Qui suis-je ? (pas connecté)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"401 NON_CONNECTE\", () => pm.response.to.have.status(401));",
+                  "pm.test(\"code d'erreur NON_CONNECTE\", () => pm.expect(pm.response.json().code).to.eql(\"NON_CONNECTE\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base}}/api/moi",
+            "description": ""
+          }
+        },
+        {
+          "name": "Demande d'inscription : mot de passe trop faible",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"400 REGLE_METIER\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"code d'erreur REGLE_METIER\", () => pm.expect(pm.response.json().code).to.eql(\"REGLE_METIER\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base}}/api/inscriptions",
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nom\": \"Chaker\",\n  \"prenom\": \"Rania\",\n  \"cin\": \"07654321\",\n  \"telephone\": \"22333444\",\n  \"email\": \"r.chaker@exemple.tn\",\n  \"adresse\": \"Route de Gabès km 5, Sfax\",\n  \"nbVergers\": 1,\n  \"localisationVergers\": \"Agareb\",\n  \"motDePasse\": \"rania\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Demande d'inscription (mot de passe choisi)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"201 demande créée\", () => pm.response.to.have.status(201));",
+                  "const d = pm.response.json();",
+                  "pm.test(\"en attente\", () => pm.expect(d.statut).to.eql(\"EN_ATTENTE\"));",
+                  "pm.test(\"mot de passe caché\", () => pm.expect(d).to.not.have.property(\"motDePasse\"));",
+                  "pm.collectionVariables.set(\"inscriptionId\", d.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base}}/api/inscriptions",
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nom\": \"Chaker\",\n  \"prenom\": \"Rania\",\n  \"cin\": \"07654321\",\n  \"telephone\": \"22333444\",\n  \"email\": \"r.chaker@exemple.tn\",\n  \"adresse\": \"Route de Gabès km 5, Sfax\",\n  \"nbVergers\": 1,\n  \"localisationVergers\": \"Agareb\",\n  \"motDePasse\": \"Rania2026\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Demande d'inscription en double (A1 : déjà en attente)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"409 CONFLIT\", () => pm.response.to.have.status(409));",
+                  "pm.test(\"code d'erreur CONFLIT\", () => pm.expect(pm.response.json().code).to.eql(\"CONFLIT\"));",
+                  "pm.test(\"numéro de la demande en attente\", () => pm.expect(pm.response.json().idExistant).to.eql(pm.collectionVariables.get(\"inscriptionId\")));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base}}/api/inscriptions",
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nom\": \"Chaker\",\n  \"prenom\": \"Rania\",\n  \"cin\": \"07654321\",\n  \"telephone\": \"22333444\",\n  \"email\": \"r.chaker@exemple.tn\",\n  \"adresse\": \"Route de Gabès km 5, Sfax\",\n  \"nbVergers\": 1,\n  \"localisationVergers\": \"Agareb\",\n  \"motDePasse\": \"Rania2026\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Connexion refusée (mauvais mot de passe)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"401 CONNEXION_REFUSEE\", () => pm.response.to.have.status(401));",
+                  "pm.test(\"code d'erreur CONNEXION_REFUSEE\", () => pm.expect(pm.response.json().code).to.eql(\"CONNEXION_REFUSEE\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{base}}/api/connexion",
+            "description": "",
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {
+                  "key": "login",
+                  "value": "agri1",
+                  "type": "text"
+                },
+                {
+                  "key": "motDePasse",
+                  "value": "mauvais",
+                  "type": "text"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "01 Agriculteur (agri1)",
+      "description": "Déclarer une récolte, signaler une alerte, vérifier les droits.",
+      "item": [
+        {
+          "name": "Connexion (agri1)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"200 connecté\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"le mot de passe n'est jamais renvoyé\", () => pm.expect(pm.response.json()).to.not.have.property(\"motDePasse\"));",
+                  "pm.test(\"profil Agriculteur\", () => pm.expect(pm.response.json().profil).to.eql(\"Agriculteur\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{base}}/api/connexion",
+            "description": "Formulaire (x-www-form-urlencoded). Le serveur répond par un cookie JSESSIONID que Postman garde et renvoie tout seul.",
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {
+                  "key": "login",
+                  "value": "agri1",
+                  "type": "text"
+                },
+                {
+                  "key": "motDePasse",
+                  "value": "olive2026",
+                  "type": "text"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Mes vergers",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"200 OK\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"uniquement mes vergers\", () => pm.response.json().forEach(v => pm.expect(v.agriculteurId).to.eql(1)));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base}}/api/vergers/mes",
+            "description": ""
+          }
+        },
+        {
+          "name": "Mes récoltes",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"200 OK\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"3 récoltes\", () => pm.expect(pm.response.json()).to.have.lengthOf(3));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base}}/api/recoltes/mes",
+            "description": ""
+          }
+        },
+        {
+          "name": "Consulter le verger 10 (position GPS)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"200 OK\", () => pm.response.to.have.status(200));",
+                  "const v = pm.response.json();",
+                  "pm.collectionVariables.set(\"lat\", v.latitude); pm.collectionVariables.set(\"lng\", v.longitude);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base}}/api/vergers/10",
+            "description": ""
+          }
+        },
+        {
+          "name": "Déclarer une récolte : date passée",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"400 REGLE_METIER\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"code d'erreur REGLE_METIER\", () => pm.expect(pm.response.json().code).to.eql(\"REGLE_METIER\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base}}/api/recoltes",
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"vergerId\": 10,\n  \"type\": \"NORMALE\",\n  \"variete\": \"Zalmati\",\n  \"quantiteEstimee\": 2000,\n  \"dateSouhaitee\": \"2020-01-01\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Déclarer une récolte",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"201 récolte déclarée\", () => pm.response.to.have.status(201));",
+                  "const r = pm.response.json();",
+                  "pm.test(\"en attente\", () => pm.expect(r.statut).to.eql(\"EN_ATTENTE\"));",
+                  "pm.collectionVariables.set(\"recolteId\", r.id);"
+                ]
+              }
+            },
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const d = new Date(); d.setDate(d.getDate() + 30);",
+                  "pm.collectionVariables.set(\"dateSouhaitee\", d.toISOString().slice(0, 10));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base}}/api/recoltes",
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"vergerId\": 10, \"type\": \"NORMALE\", \"variete\": \"Zalmati\",\n  \"quantiteEstimee\": 2000, \"dateSouhaitee\": \"{{dateSouhaitee}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Déclarer la même récolte (doublon)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"409 CONFLIT\", () => pm.response.to.have.status(409));",
+                  "pm.test(\"code d'erreur CONFLIT\", () => pm.expect(pm.response.json().code).to.eql(\"CONFLIT\"));",
+                  "pm.test(\"numéro de la récolte existante\", () => pm.expect(pm.response.json().idExistant).to.eql(pm.collectionVariables.get(\"recolteId\")));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base}}/api/recoltes",
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"vergerId\": 10, \"type\": \"NORMALE\", \"variete\": \"Zalmati\",\n  \"quantiteEstimee\": 2000, \"dateSouhaitee\": \"{{dateSouhaitee}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Lire la récolte d'un autre agriculteur",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"403 ACCES_REFUSE\", () => pm.response.to.have.status(403));",
+                  "pm.test(\"code d'erreur ACCES_REFUSE\", () => pm.expect(pm.response.json().code).to.eql(\"ACCES_REFUSE\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base}}/api/recoltes/2",
+            "description": ""
+          }
+        },
+        {
+          "name": "Signaler une alerte (ravageurs)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"201 alerte créée\", () => pm.response.to.have.status(201));",
+                  "const s = pm.response.json();",
+                  "pm.test(\"nouvelle\", () => pm.expect(s.statut).to.eql(\"NOUVELLE\"));",
+                  "pm.collectionVariables.set(\"alerteId\", s.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base}}/api/alertes",
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"vergerId\": 10, \"type\": \"Ravageurs\", \"gravite\": \"Moyenne\",\n  \"description\": \"Mouche de l'olive repérée.\",\n  \"latitude\": {{lat}}, \"longitude\": {{lng}}, \"photo\": null, \"completerSiExistante\": false\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Signaler la même alerte (déjà ouverte)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"409 CONFLIT\", () => pm.response.to.have.status(409));",
+                  "pm.test(\"code d'erreur CONFLIT\", () => pm.expect(pm.response.json().code).to.eql(\"CONFLIT\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base}}/api/alertes",
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"vergerId\": 10, \"type\": \"Ravageurs\", \"gravite\": \"Moyenne\",\n  \"description\": \"Encore des mouches.\",\n  \"latitude\": {{lat}}, \"longitude\": {{lng}}, \"photo\": null, \"completerSiExistante\": false\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Signaler depuis Tunis (hors du verger)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"400 REGLE_METIER\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"code d'erreur REGLE_METIER\", () => pm.expect(pm.response.json().code).to.eql(\"REGLE_METIER\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base}}/api/alertes",
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"vergerId\": 10,\n  \"type\": \"Grêle\",\n  \"gravite\": \"Élevée\",\n  \"description\": \"Grêle.\",\n  \"latitude\": 36.8,\n  \"longitude\": 10.18,\n  \"photo\": null,\n  \"completerSiExistante\": false\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Tournées de la coopérative (réservées au personnel)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"403 ACCES_REFUSE\", () => pm.response.to.have.status(403));",
+                  "pm.test(\"code d'erreur ACCES_REFUSE\", () => pm.expect(pm.response.json().code).to.eql(\"ACCES_REFUSE\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base}}/api/tournees/1",
+            "description": ""
+          }
+        },
+        {
+          "name": "Mes tournées (seulement mes récoltes)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"200 OK\", () => pm.response.to.have.status(200));",
+                  "const t1 = pm.response.json().find(x => x.tournee.id === 1);",
+                  "pm.test(\"tournée 1 : seulement ma récolte n°3\", () => pm.expect(t1.mesRecoltes.map(r => r.id)).to.eql([3]));",
+                  "pm.test(\"chef d’équipe affiché\", () => pm.expect(t1.chefEquipe).to.eql(\"Hedi Jemli\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base}}/api/tournees/mes",
+            "description": ""
+          }
+        },
+        {
+          "name": "Liste des comptes (réservée à l'administrateur)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"403 ACCES_REFUSE\", () => pm.response.to.have.status(403));",
+                  "pm.test(\"code d'erreur ACCES_REFUSE\", () => pm.expect(pm.response.json().code).to.eql(\"ACCES_REFUSE\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base}}/api/comptes",
+            "description": ""
+          }
+        },
+        {
+          "name": "Annuaire du personnel (interdit à l'agriculteur)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"403 ACCES_REFUSE\", () => pm.response.to.have.status(403));",
+                  "pm.test(\"code d'erreur ACCES_REFUSE\", () => pm.expect(pm.response.json().code).to.eql(\"ACCES_REFUSE\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base}}/api/annuaire",
+            "description": ""
+          }
+        },
+        {
+          "name": "Mes notifications",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"200 OK\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base}}/api/notifications",
+            "description": ""
+          }
+        },
+        {
+          "name": "Déconnexion",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"204 session détruite\", () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{base}}/api/deconnexion",
+            "description": ""
+          }
+        },
+        {
+          "name": "Qui suis-je ? (après déconnexion)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"401 NON_CONNECTE\", () => pm.response.to.have.status(401));",
+                  "pm.test(\"code d'erreur NON_CONNECTE\", () => pm.expect(pm.response.json().code).to.eql(\"NON_CONNECTE\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base}}/api/moi",
+            "description": ""
+          }
+        }
+      ]
+    },
+    {
+      "name": "02 Responsable de collecte (collecte)",
+      "description": "Traiter les demandes, planifier une tournée, décider sur une alerte.",
+      "item": [
+        {
+          "name": "Connexion (collecte)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"200 connecté\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"le mot de passe n'est jamais renvoyé\", () => pm.expect(pm.response.json()).to.not.have.property(\"motDePasse\"));",
+                  "pm.test(\"profil ResponsableCollecte\", () => pm.expect(pm.response.json().profil).to.eql(\"ResponsableCollecte\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{base}}/api/connexion",
+            "description": "Formulaire (x-www-form-urlencoded). Le serveur répond par un cookie JSESSIONID que Postman garde et renvoie tout seul.",
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {
+                  "key": "login",
+                  "value": "collecte",
+                  "type": "text"
+                },
+                {
+                  "key": "motDePasse",
+                  "value": "olive2026",
+                  "type": "text"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Annuaire : noms du personnel (étape 5)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"200 OK\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"noms et profils, sans e-mail ni mot de passe\", () => { const p = pm.response.json()[0]; pm.expect(p).to.have.property(\"profil\"); pm.expect(p).to.not.have.property(\"email\"); pm.expect(p).to.not.have.property(\"motDePasse\"); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base}}/api/annuaire",
+            "description": ""
+          }
+        },
+        {
+          "name": "Tableau de bord : indicateurs (étape 5)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"200 OK\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"7 statuts de récolte comptés\", () => pm.expect(pm.response.json().parStatut).to.have.lengthOf(7));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base}}/api/indicateurs",
+            "description": ""
+          }
+        },
+        {
+          "name": "Demandes en attente (urgentes d'abord)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"200 OK\", () => pm.response.to.have.status(200));",
+                  "const l = pm.response.json();",
+                  "pm.test(\"la première est urgente\", () => pm.expect(l[0].type).to.eql(\"URGENTE\"));",
+                  "pm.test(\"contient la récolte déclarée\", () => pm.expect(l.map(r => r.id)).to.include(pm.collectionVariables.get(\"recolteId\")));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base}}/api/demandes",
+            "description": ""
+          }
+        },
+        {
+          "name": "Refuser sans motif",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"400 REGLE_METIER\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"code d'erreur REGLE_METIER\", () => pm.expect(pm.response.json().code).to.eql(\"REGLE_METIER\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base}}/api/demandes/{{recolteId}}/refus",
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"motif\": \"\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Accepter la demande",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"200 OK\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"validée\", () => pm.expect(pm.response.json().statut).to.eql(\"VALIDEE\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{base}}/api/demandes/{{recolteId}}/acceptation",
+            "description": ""
+          }
+        },
+        {
+          "name": "Accepter une deuxième fois (déjà traitée)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"400 REGLE_METIER\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"code d'erreur REGLE_METIER\", () => pm.expect(pm.response.json().code).to.eql(\"REGLE_METIER\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{base}}/api/demandes/{{recolteId}}/acceptation",
+            "description": ""
+          }
+        },
+        {
+          "name": "Vérifier une planification",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"200 OK\", () => pm.response.to.have.status(200));",
+                  "const v = pm.response.json();",
+                  "pm.test(\"8000 kg à récolter\", () => pm.expect(v.totalKg).to.eql(8000));",
+                  "pm.test(\"aucune erreur bloquante\", () => pm.expect(v.erreurs).to.be.empty);"
+                ]
+              }
+            },
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const d = new Date(); d.setDate(d.getDate() + 2);",
+                  "pm.collectionVariables.set(\"dateTournee\", d.toISOString().slice(0, 10));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base}}/api/tournees/verification",
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"recolteIds\": [5], \"date\": \"{{dateTournee}}\", \"pressoirId\": 2,\n  \"ressourceIds\": [3, 7, 11, 12], \"tourneeIgnoree\": null\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Planifier la tournée",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"201 tournée créée\", () => pm.response.to.have.status(201));",
+                  "const t = pm.response.json();",
+                  "pm.test(\"planifiée\", () => pm.expect(t.statut).to.eql(\"PLANIFIEE\"));",
+                  "pm.test(\"poids estimé 8000 kg\", () => pm.expect(t.poidsEstimeKg).to.eql(8000));",
+                  "pm.collectionVariables.set(\"tourneeId\", t.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base}}/api/tournees",
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"date\": \"{{dateTournee}}\", \"creneau\": 1, \"chefEquipeId\": 4, \"pressoirId\": 2,\n  \"recolteIds\": [5], \"ressourceIds\": [3, 7, 11, 12],\n  \"notifierAgriculteurs\": true, \"confirmer\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Détail de la tournée",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"200 OK\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"récolte planifiée\", () => pm.expect(pm.response.json().recoltes[0].statut).to.eql(\"PLANIFIEE\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base}}/api/tournees/{{tourneeId}}",
+            "description": ""
+          }
+        },
+        {
+          "name": "Alertes reçues",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"200 OK\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"contient l'alerte de agri1\", () => pm.expect(pm.response.json().map(s => s.id)).to.include(pm.collectionVariables.get(\"alerteId\")));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base}}/api/alertes",
+            "description": ""
+          }
+        },
+        {
+          "name": "Prendre en charge l'alerte",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"200 OK\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"en cours\", () => pm.expect(pm.response.json().statut).to.eql(\"EN_COURS\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{base}}/api/alertes/{{alerteId}}/prise-en-charge",
+            "description": ""
+          }
+        },
+        {
+          "name": "Décider : intervention",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"200 OK\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"traitée\", () => pm.expect(pm.response.json().statut).to.eql(\"TRAITEE\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base}}/api/alertes/{{alerteId}}/decision",
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"decision\": \"INTERVENTION\",\n  \"commentaire\": \"Traitement prévu jeudi.\",\n  \"quantiteKg\": null,\n  \"notifier\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Déconnexion",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"204 session détruite\", () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{base}}/api/deconnexion",
+            "description": ""
+          }
+        }
+      ]
+    },
+    {
+      "name": "03 Chef d'équipe (chef)",
+      "description": "Saisir l'avancement de la tournée n°1 (en cours) puis partir au pressoir.",
+      "item": [
+        {
+          "name": "Connexion (chef)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"200 connecté\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"le mot de passe n'est jamais renvoyé\", () => pm.expect(pm.response.json()).to.not.have.property(\"motDePasse\"));",
+                  "pm.test(\"profil ChefEquipe\", () => pm.expect(pm.response.json().profil).to.eql(\"ChefEquipe\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{base}}/api/connexion",
+            "description": "Formulaire (x-www-form-urlencoded). Le serveur répond par un cookie JSESSIONID que Postman garde et renvoie tout seul.",
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {
+                  "key": "login",
+                  "value": "chef",
+                  "type": "text"
+                },
+                {
+                  "key": "motDePasse",
+                  "value": "olive2026",
+                  "type": "text"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Mes tournées",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"200 OK\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"la tournée 1 est en cours\", () => pm.expect(pm.response.json().find(t => t.id === 1).statut).to.eql(\"EN_COURS\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base}}/api/suivi/tournees",
+            "description": ""
+          }
+        },
+        {
+          "name": "Avancement verger (récolte 3) : terminé",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"200 OK\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"récoltée\", () => pm.expect(pm.response.json().statut).to.eql(\"RECOLTEE\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base}}/api/suivi/recoltes/3/avancement",
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nbBennes\": 1,\n  \"quantiteRecoltee\": 5800,\n  \"statutVerger\": \"RECOLTE\",\n  \"motif\": null\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Avancement récolte 4 : dépasse les bennes",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"400 REGLE_METIER\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"code d'erreur REGLE_METIER\", () => pm.expect(pm.response.json().code).to.eql(\"REGLE_METIER\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base}}/api/suivi/recoltes/4/avancement",
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nbBennes\": 1,\n  \"quantiteRecoltee\": 9000,\n  \"statutVerger\": \"RECOLTE\",\n  \"motif\": null\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Avancement récolte 4 : terminé",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"200 OK\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"récoltée\", () => pm.expect(pm.response.json().statut).to.eql(\"RECOLTEE\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base}}/api/suivi/recoltes/4/avancement",
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nbBennes\": 1,\n  \"quantiteRecoltee\": 6900,\n  \"statutVerger\": \"RECOLTE\",\n  \"motif\": null\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Départ vers le pressoir",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"200 OK\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{base}}/api/suivi/tournees/1/depart-pressoir",
+            "description": ""
+          }
+        },
+        {
+          "name": "Déconnexion",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"204 session détruite\", () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{base}}/api/deconnexion",
+            "description": ""
+          }
+        }
+      ]
+    },
+    {
+      "name": "04 Responsable du pressoir (pressoir)",
+      "description": "Réceptionner les 2 bennes de la tournée n°1 : la tournée se termine toute seule.",
+      "item": [
+        {
+          "name": "Connexion (pressoir)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"200 connecté\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"le mot de passe n'est jamais renvoyé\", () => pm.expect(pm.response.json()).to.not.have.property(\"motDePasse\"));",
+                  "pm.test(\"profil ResponsablePressoir\", () => pm.expect(pm.response.json().profil).to.eql(\"ResponsablePressoir\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{base}}/api/connexion",
+            "description": "Formulaire (x-www-form-urlencoded). Le serveur répond par un cookie JSESSIONID que Postman garde et renvoie tout seul.",
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {
+                  "key": "login",
+                  "value": "pressoir",
+                  "type": "text"
+                },
+                {
+                  "key": "motDePasse",
+                  "value": "olive2026",
+                  "type": "text"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Tournées attendues",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"200 OK\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"la tournée 1 est attendue\", () => pm.expect(pm.response.json().map(t => t.id)).to.include(1));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base}}/api/receptions/attendues",
+            "description": ""
+          }
+        },
+        {
+          "name": "Bennes de la tournée 1",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"200 OK\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"2 bennes\", () => pm.expect(pm.response.json()).to.have.lengthOf(2));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base}}/api/receptions/tournees/1/bennes",
+            "description": ""
+          }
+        },
+        {
+          "name": "Réceptionner la benne 9",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"201 réception enregistrée\", () => pm.response.to.have.status(201));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base}}/api/receptions",
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"tourneeId\": 1,\n  \"benneId\": 9,\n  \"poids\": 5800,\n  \"qualite\": \"Extra\",\n  \"etatSanitaire\": \"Bon\",\n  \"tauxImpuretes\": 1.5,\n  \"conforme\": true,\n  \"commentaire\": \"\",\n  \"nouvelleCapaciteKg\": null\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Réceptionner la benne 9 une 2e fois",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"409 CONFLIT\", () => pm.response.to.have.status(409));",
+                  "pm.test(\"code d'erreur CONFLIT\", () => pm.expect(pm.response.json().code).to.eql(\"CONFLIT\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base}}/api/receptions",
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"tourneeId\": 1,\n  \"benneId\": 9,\n  \"poids\": 5800,\n  \"qualite\": \"Extra\",\n  \"etatSanitaire\": \"Bon\",\n  \"tauxImpuretes\": 1.5,\n  \"conforme\": true,\n  \"commentaire\": \"\",\n  \"nouvelleCapaciteKg\": null\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Réceptionner la benne 10",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"201 réception enregistrée\", () => pm.response.to.have.status(201));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base}}/api/receptions",
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"tourneeId\": 1,\n  \"benneId\": 10,\n  \"poids\": 6900,\n  \"qualite\": \"Première\",\n  \"etatSanitaire\": \"Bon\",\n  \"tauxImpuretes\": 2,\n  \"conforme\": true,\n  \"commentaire\": \"\",\n  \"nouvelleCapaciteKg\": null\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "La tournée 1 est terminée",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"200 OK\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"terminée\", () => pm.expect(pm.response.json().tournee.statut).to.eql(\"TERMINEE\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base}}/api/tournees/1",
+            "description": ""
+          }
+        },
+        {
+          "name": "Capacité du Pressoir Nord diminuée",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"200 OK\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"18000 - 5800 - 6900 = 5300 kg\", () => pm.expect(pm.response.json().find(p => p.id === 1).capaciteDisponibleKg).to.eql(5300));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base}}/api/pressoirs",
+            "description": ""
+          }
+        },
+        {
+          "name": "Déconnexion",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"204 session détruite\", () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{base}}/api/deconnexion",
+            "description": ""
+          }
+        }
+      ]
+    },
+    {
+      "name": "05 Responsable logistique (logistique)",
+      "description": "Ressources, ouvriers, approvisionnements.",
+      "item": [
+        {
+          "name": "Connexion (logistique)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"200 connecté\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"le mot de passe n'est jamais renvoyé\", () => pm.expect(pm.response.json()).to.not.have.property(\"motDePasse\"));",
+                  "pm.test(\"profil ResponsableLogistique\", () => pm.expect(pm.response.json().profil).to.eql(\"ResponsableLogistique\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{base}}/api/connexion",
+            "description": "Formulaire (x-www-form-urlencoded). Le serveur répond par un cookie JSESSIONID que Postman garde et renvoie tout seul.",
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {
+                  "key": "login",
+                  "value": "logistique",
+                  "type": "text"
+                },
+                {
+                  "key": "motDePasse",
+                  "value": "olive2026",
+                  "type": "text"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Calendrier des ressources (étape 5)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"200 OK\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"ressources, affectations et indisponibilités\", () => { const c = pm.response.json(); pm.expect(c.ressources).to.be.an(\"array\"); pm.expect(c.affectations).to.be.an(\"array\"); pm.expect(c.indisponibilites).to.be.an(\"array\"); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base}}/api/ressources/calendrier",
+            "description": ""
+          }
+        },
+        {
+          "name": "Tableau de bord (interdit à la logistique)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"403 ACCES_REFUSE\", () => pm.response.to.have.status(403));",
+                  "pm.test(\"code d'erreur ACCES_REFUSE\", () => pm.expect(pm.response.json().code).to.eql(\"ACCES_REFUSE\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base}}/api/indicateurs",
+            "description": ""
+          }
+        },
+        {
+          "name": "Toutes les ressources",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"200 OK\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"14 ressources\", () => pm.expect(pm.response.json()).to.have.lengthOf(14));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base}}/api/ressources",
+            "description": ""
+          }
+        },
+        {
+          "name": "Ajouter un ouvrier : téléphone invalide",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"400 REGLE_METIER\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"code d'erreur REGLE_METIER\", () => pm.expect(pm.response.json().code).to.eql(\"REGLE_METIER\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base}}/api/ouvriers",
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nom\": \"Sami Ben Ali\",\n  \"fonction\": \"Cueilleur\",\n  \"telephone\": \"123\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Ajouter un ouvrier",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"201 ouvrier ajouté\", () => pm.response.to.have.status(201));",
+                  "pm.test(\"disponible\", () => pm.expect(pm.response.json().statut).to.eql(\"DISPONIBLE\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base}}/api/ouvriers",
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nom\": \"Sami Ben Ali\",\n  \"fonction\": \"Cueilleur\",\n  \"telephone\": \"55667788\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Approvisionnements (filets, vibreurs)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"200 OK\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base}}/api/materiels/approvisionnements",
+            "description": ""
+          }
+        },
+        {
+          "name": "Déconnexion",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"204 session détruite\", () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{base}}/api/deconnexion",
+            "description": ""
+          }
+        }
+      ]
+    },
+    {
+      "name": "06 Administrateur (admin)",
+      "description": "Valider la demande d'inscription ; le nouvel agriculteur se connecte avec SON mot de passe.",
+      "item": [
+        {
+          "name": "Connexion (admin)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"200 connecté\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"le mot de passe n'est jamais renvoyé\", () => pm.expect(pm.response.json()).to.not.have.property(\"motDePasse\"));",
+                  "pm.test(\"profil Administrateur\", () => pm.expect(pm.response.json().profil).to.eql(\"Administrateur\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{base}}/api/connexion",
+            "description": "Formulaire (x-www-form-urlencoded). Le serveur répond par un cookie JSESSIONID que Postman garde et renvoie tout seul.",
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {
+                  "key": "login",
+                  "value": "admin",
+                  "type": "text"
+                },
+                {
+                  "key": "motDePasse",
+                  "value": "olive2026",
+                  "type": "text"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Demandes d'inscription",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"200 OK\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"contient la demande de Rania\", () => pm.expect(pm.response.json().map(d => d.id)).to.include(pm.collectionVariables.get(\"inscriptionId\")));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base}}/api/inscriptions",
+            "description": ""
+          }
+        },
+        {
+          "name": "Valider l'inscription",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"200 compte créé\", () => pm.response.to.have.status(200));",
+                  "const c = pm.response.json();",
+                  "pm.test(\"e-mail simulé affiché\", () => pm.expect(c.emailSimule).to.be.a(\"string\"));",
+                  "pm.collectionVariables.set(\"nouveauLogin\", c.login);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{base}}/api/inscriptions/{{inscriptionId}}/validation",
+            "description": ""
+          }
+        },
+        {
+          "name": "Journal des comptes",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"200 OK\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base}}/api/journal",
+            "description": ""
+          }
+        },
+        {
+          "name": "Déconnexion",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"204 session détruite\", () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{base}}/api/deconnexion",
+            "description": ""
+          }
+        },
+        {
+          "name": "Connexion du nouvel agriculteur (mot de passe choisi)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"200 connecté\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"le mot de passe n'est jamais renvoyé\", () => pm.expect(pm.response.json()).to.not.have.property(\"motDePasse\"));",
+                  "pm.test(\"profil Agriculteur\", () => pm.expect(pm.response.json().profil).to.eql(\"Agriculteur\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{base}}/api/connexion",
+            "description": "Formulaire (x-www-form-urlencoded). Le serveur répond par un cookie JSESSIONID que Postman garde et renvoie tout seul.",
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {
+                  "key": "login",
+                  "value": "{{nouveauLogin}}",
+                  "type": "text"
+                },
+                {
+                  "key": "motDePasse",
+                  "value": "Rania2026",
+                  "type": "text"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Déconnexion",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"204 session détruite\", () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{base}}/api/deconnexion",
+            "description": ""
+          }
+        }
+      ]
+    }
+  ],
+  "variable": [
+    {
+      "key": "base",
+      "value": "http://localhost:8081"
+    },
+    {
+      "key": "inscriptionId",
+      "value": ""
+    },
+    {
+      "key": "recolteId",
+      "value": ""
+    },
+    {
+      "key": "alerteId",
+      "value": ""
+    },
+    {
+      "key": "tourneeId",
+      "value": ""
+    },
+    {
+      "key": "lat",
+      "value": ""
+    },
+    {
+      "key": "lng",
+      "value": ""
+    },
+    {
+      "key": "dateSouhaitee",
+      "value": ""
+    },
+    {
+      "key": "dateTournee",
+      "value": ""
+    },
+    {
+      "key": "nouveauLogin",
+      "value": ""
+    }
+  ]
+}

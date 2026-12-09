@@ -1,47 +1,53 @@
 /* =====================================================================
-   OliveConnect — Session (qui est connecté ?) — version FACTICE
-   La session est gardée dans le sessionStorage : elle disparaît quand
-   on ferme l'onglet. À l'étape 4, la vraie authentification sera faite
-   par le serveur (Spring Security, mots de passe chiffrés).
+   OliveConnect — Session (qui est connecté ?) — version SERVEUR (étape 5)
+   C'est le serveur (Spring Security) qui vérifie le mot de passe et qui
+   se souvient de l'utilisateur grâce au cookie JSESSIONID.
+   Le navigateur ne garde AUCUN mot de passe : il demande simplement au
+   serveur « qui suis-je ? » (GET /api/moi).
    ===================================================================== */
 
 const Session = (() => {
-  const CLE = "oliveconnect-session";
+  let utilisateur = null;   // mémorisé le temps de la page
 
   return {
-    /** Vérifie l'identifiant et le mot de passe ; renvoie l'utilisateur ou un message d'erreur. */
-    connecter(login, motDePasse) {
-      const utilisateur = Magasin.lire("utilisateurs").find(u => u.login === login.trim());
-      if (!utilisateur || utilisateur.motDePasse !== motDePasse) {
-        return { erreur: "Identifiant ou mot de passe incorrect." };   // message volontairement vague (sécurité)
+    /** Envoie identifiant + mot de passe ; renvoie { utilisateur } ou { erreur }. */
+    async connecter(login, motDePasse) {
+      try {
+        utilisateur = await Api.envoyer("/api/connexion", new URLSearchParams({ login: login.trim(), motDePasse }));
+        return { utilisateur };
+      } catch (e) {
+        return { erreur: e.message };   // message volontairement vague, décidé par le serveur
       }
-      if (!utilisateur.actif) {
-        return { erreur: "Ce compte est désactivé. Contactez l'administrateur." };
-      }
-      // On ne garde JAMAIS le mot de passe dans la session
-      const { motDePasse: _, ...sansMotDePasse } = utilisateur;
-      sessionStorage.setItem(CLE, JSON.stringify(sansMotDePasse));
-      return { utilisateur: sansMotDePasse };
     },
 
-    /** L'utilisateur connecté, ou null. */
-    courant() {
-      const texte = sessionStorage.getItem(CLE);
-      return texte ? JSON.parse(texte) : null;
+    /** L'utilisateur connecté (demandé au serveur), ou null. */
+    async courant() {
+      if (utilisateur) return utilisateur;
+      try {
+        utilisateur = await Api.lire("/api/moi");
+      } catch {
+        utilisateur = null;            // 401 : personne n'est connecté
+      }
+      return utilisateur;
     },
 
-    deconnecter() {
-      sessionStorage.removeItem(CLE);
-      window.location.href = "connexion.html";
+    /** Ferme la session sur le serveur, puis retour à la page de connexion. */
+    async deconnecter() {
+      try {
+        await Api.envoyer("/api/deconnexion");
+      } finally {
+        utilisateur = null;
+        window.location.href = "connexion.html";
+      }
     },
 
     /**
      * Garde d'accès d'une page privée : si personne n'est connecté, ou si le
-     * profil ne correspond pas à la page, on renvoie vers la connexion.
-     * (Droits par profil exigés par l'énoncé ; le serveur les imposera aussi.)
+     * profil ne correspond pas à la page, on renvoie vers la bonne page.
+     * (Confort d'affichage : la vraie protection est faite par le serveur.)
      */
-    exigerProfil(profilAttendu) {
-      const u = this.courant();
+    async exigerProfil(profilAttendu) {
+      const u = await this.courant();
       if (!u) {
         window.location.replace("connexion.html");
         return null;

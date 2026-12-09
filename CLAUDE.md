@@ -57,6 +57,31 @@ E. Message final : « Étape NN terminée. Teste, lis la fiche, pose-moi tes que
 - Écarts ⚠ supplémentaires (liste complète : fiche 02, rubrique 5) : Verger.nombreArbres ; Recolte.motifRefus/dateDecision/nbBennes/motifNonRecolte ; transition Recolte EN_COURS → VALIDEE ; Signalement.gravite/photo/responsableId/decision/dateTraitement ; Tournee.etapeCourante, SuiviTournee.etape ; ReceptionOlives.etatSanitaire/tauxImpuretes/conforme/commentaire ; nouvelles classes DemandeModification, DemandeInscription, JournalComptes, Parametres (seuils + variétés).
 - Front provisoire : données dans localStorage (clé `oliveconnect-donnees-v3`), règles dans `frontend/js/regles-metier.js` → à réécrire en Java (étape 4).
 
+## Décisions de l'étape 3 (09/12/2026)
+- Back-end dans `backend/` : Spring Boot 4.2.0, Java 17, groupe `tn.isims`, paquetage `tn.isims.oliveconnect.<paquetage>.modele`.
+- Chaque énumération de statut implémente `CycleDeVie` (méthode `suivants()` = flèches du diagramme) ; `setStatut` est contrôlé (TransitionInterditeException). Ressource : `suivants()` abstraite, fournie par Ouvrier / Materiel.
+- Associations stockées par identifiant (`Recolte.vergerId`…). Identifiants en Long. Materiel.type → `typeMateriel` en Java.
+- Écarts ⚠ de l'étape 3 : fiche 03, rubrique 5.
+
+## Décisions de l'étape 4 (09/12/2026)
+- Dépôts (DAO) = interfaces `<paquetage>.depot.DepotX` + réalisation en mémoire `DepotXMemoire` (remplacée par BaseX à l'étape 8). Données de démo = `commun/DonneesDemonstration` (mêmes ids que le front).
+- Services = classes de contrôle `<paquetage>.service.GestionnaireX` ; horloge `Clock` injectée ; tests sans Spring via `Montage` (horloge figée au 09/12/2026 10 h).
+- Connexion par session (cookie) + BCrypt ; front servi par Spring Boot à l'étape 5 (pas de JWT).
+- ⚠ L'agriculteur CHOISIT son mot de passe à l'inscription (DemandeInscription.motDePasse, effacé après décision) ; pas de mot de passe provisoire.
+- Serveur sur le port **8081** (8080 occupé par Oracle TNSLSNR sur le PC de l'étudiante).
+- Sécurité (4d) : `comptes/securite/ConfigurationSecurite` (formLogin POST /api/connexion, champs login/motDePasse en formulaire ; POST /api/deconnexion → 204 ; erreurs 401 en JSON ; CSRF désactivé + cookie SameSite=Strict) et `ServiceAuthentification` (UserDetailsService). Public : GET /api/vergers, GET /api/pressoirs, POST /api/inscriptions. Droits par profil dans les contrôleurs (`UtilisateurCourant.exiger`). Mots de passe BCrypt partout (démo, création, inscription).
+- Écarts ⚠ des morceaux 4a-4b : nouvelles classes de contrôle (GestionnaireVergers, Notifications, Affectations, Pressoirs, Materiels, Signalements, Comptes, Parametres), SimulateurMeteo (echangesxml), DecisionAlerte ; matériel en panne → EN_MAINTENANCE ; ouvrier INDISPONIBLE non affectable.
+
+## Décisions de l'étape 5 (09/12/2026)
+- Le front est servi par Spring Boot (`spring.web.resources.static-locations=file:../frontend/`) : ouvrir **http://localhost:8081** (plus Live Server). Lancer le serveur depuis `backend/`.
+- `frontend/js/api.js` = seul point d'accès au serveur (`Api.lire/envoyer/modifier/supprimer`, `ErreurApi`, `Api.avecConfirmation` pour les 409 CONFIRMATION_REQUISE). Session = `GET /api/moi` (plus de sessionStorage). Les vues d'espace peuvent être `async`.
+- Migration par morceaux : 5a socle (connexion, session, notifications, carte publique, inscription) ; ensuite un espace par morceau ; à la fin, suppression de `magasin.js`, `donnees-factices.js`, `regles-metier.js`.
+- 5b (espace agriculteur) : faille corrigée — tournées, réceptions, ressources, ouvriers, matériels réservés au personnel (`UtilisateurCourant.exigerPersonnel()`, 403 pour un agriculteur) ; nouvel endpoint `GET /api/tournees/mes` (record `TourneeAgriculteur` : seulement ses récoltes). Variétés lues sur le serveur (`chargerVarietes()`).
+- Les bibliothèques (Lucide, Leaflet, Chart.js) viennent de CDN : si internet est lent, la page attend (unpkg lent le 09/12). Proposition faite : les copier dans `frontend/vendor/`.
+- Proposition `vendor/` **refusée** (09/12) : les bibliothèques restent sur les CDN ; vérifier internet le jour de la soutenance.
+- Fin de l'étape 5 (09/12) : tous les espaces branchés ; `magasin.js`, `donnees-factices.js`, `regles-metier.js` supprimés. `espace.js` : `chargerNoms()` (annuaire + vergers → `nomUtilisateur`, `nomVerger`, `vergerConnu`) et `tenter()` (affiche le message du serveur). ⚠ Nouvelles adresses : `GET /api/annuaire` (personnel), `GET /api/ressources/calendrier`, `GET /api/indicateurs` (`performances.service.GestionnaireIndicateurs`, collecte + admin). ⚠ Matériel : boutons Panne / Réparé / Irréparable au lieu du champ « État » ; suppression seulement « Hors service ». Tests navigateur : `tests/navigateur/etape-05.md` ; les scénarios de Claude tournent sur le port 8082 (jamais sur le 8081 de l'étudiante).
+- Écart rattrapé (fiche 2.4.1) : A1 demande déjà en attente → 409 avec son numéro et sa date ; E2 e-mail ou CIN déjà liés à un compte → 409. ⚠ Pas de « Mot de passe oublié » (pas d'envoi d'e-mail, décision 8) : le message renvoie vers l'administrateur.
+
 ## Plan des étapes
 0 Environnement et GitHub · 1 Front : charte et carte · 2 Front : espaces et formulaires · 3 Back : modèle métier · 4 Back : services, API, sécurité · 5 Intégration front/back · 6 XML et XSD · 7 Sérialisation et validation · 8 BaseX · 9 Interopérabilité et indicateurs · 10 Tests · 11 Publication et soutenance.
 Le détail et l'état de chaque étape sont dans `PROGRESSION.md`.

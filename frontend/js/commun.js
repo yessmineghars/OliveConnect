@@ -91,3 +91,26 @@ document.addEventListener("DOMContentLoaded", () => {
   initialiserAide();
   if (window.lucide) lucide.createIcons();   // remplace les <i data-lucide="…"> par des icônes
 });
+
+/* ---------- Dates (déplacées de magasin.js à l'étape 5) ---------- */
+
+/** Date et heure actuelles au format « 2026-12-08T14:30 ». */
+function maintenant() {
+  const d = new Date();
+  d.setMinutes(d.getMinutes() - d.getTimezoneOffset());   // heure locale
+  return d.toISOString().slice(0, 16);
+}
+
+/** Date du jour au format « 2026-12-08 ». */
+function aujourdhui() {
+  return maintenant().slice(0, 10);
+}
+
+/** Affiche une date ISO en français : « 08/12/2026 » ou « 08/12/2026 à 14:30 ». */
+function formaterDate(iso) {
+  if (!iso) return "—";
+  const [date, heure] = iso.split("T");
+  const [a, m, j] = date.split("-");
+  // « à 00:00 » n'est pas affiché : c'est une date sans heure précise (ex. données de démonstration)
+  return heure && !heure.startsWith("00:00") ? `${j}/${m}/${a} à ${heure.slice(0, 5)}` : `${j}/${m}/${a}`;
+}

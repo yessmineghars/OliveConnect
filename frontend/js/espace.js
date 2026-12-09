@@ -150,14 +150,18 @@ const Espace = (() => {
   }
 
   /* ---------- Notifications ---------- */
+  /** Le serveur ne renvoie que MES notifications, les plus récentes d'abord. */
   function mesNotifications() {
-    return Magasin.lire("notifications")
-      .filter(n => n.destinataireId === utilisateur.id)          // chacun ne voit que les siennes
-      .sort((a, b) => b.dateEnvoi.localeCompare(a.dateEnvoi));
+    return Api.lire("/api/notifications");
   }
 
-  function majCompteurNotifications() {
-    const nonLues = mesNotifications().filter(n => !n.lue).length;
+  async function majCompteurNotifications() {
+    let nonLues;
+    try {
+      nonLues = (await Api.lire("/api/notifications/non-lues")).nombre;
+    } catch {
+      return;                          // serveur momentanément injoignable : on réessaiera
+    }
     const pastille = document.getElementById("compteur-notifs");
     pastille.hidden = nonLues === 0;
     pastille.textContent = nonLues;
@@ -165,7 +169,7 @@ const Espace = (() => {
   }
 
   /* ---------- Affichage d'une vue selon l'adresse (#vue) ---------- */
-  function afficherVue() {
+  async function afficherVue() {
     const menu = MENUS[utilisateur.profil];
     const demande = location.hash.slice(1) || "accueil";
     const id = menu.some(([v]) => v === demande) ? demande : "accueil";   // vue inconnue → accueil
@@ -189,7 +193,13 @@ const Espace = (() => {
     contenu.classList.add("apparition");
 
     if (vue) {
-      vue.afficher(contenu, utilisateur);
+      // Les vues lisent leurs données sur le serveur : on attend la réponse (« await »)
+      try {
+        if (utilisateur.profil !== "Agriculteur") await chargerNoms();   // noms des personnes et des vergers
+        await vue.afficher(contenu, utilisateur);
+      } catch (e) {
+        contenu.innerHTML = blocVide("triangle-alert", echapper(e.message));
+      }
     } else {
       contenu.innerHTML = `<div class="carte-ui vide"><i data-lucide="pencil"></i>
         <p><strong>${libelleMenu}</strong> : écran prévu dans la suite de l'étape 2.</p></div>`;
@@ -205,7 +215,7 @@ const Espace = (() => {
     vues.accueil = {
       titre: "Accueil",
       aide: "<p>L'accueil résume votre activité et donne accès rapidement à vos actions.</p>",
-      afficher(conteneur) {
+      async afficher(conteneur) {
         const raccourcis = MENUS[utilisateur.profil].filter(([v]) => v !== "accueil");
         conteneur.innerHTML = `
           <div class="entete-vue"><div>
@@ -219,15 +229,15 @@ const Espace = (() => {
                 <div class="icone-ronde"><i data-lucide="${icone}"></i></div><h3>${libelle}</h3>
               </a>`).join("")}
           </div>`;
-        vues.accueil.resume?.(conteneur.querySelector("#resume-accueil"), utilisateur);
+        await vues.accueil.resume?.(conteneur.querySelector("#resume-accueil"), utilisateur);
       }
     };
 
     vues.notifications = {
       titre: "Notifications",
       aide: "<p>Retrouvez ici les messages qui vous concernent. Ils sont marqués comme lus quand vous ouvrez cet écran.</p>",
-      afficher(conteneur) {
-        const liste = mesNotifications();
+      async afficher(conteneur) {
+        const liste = await mesNotifications();
         conteneur.innerHTML = liste.length === 0
           ? `<div class="carte-ui vide"><i data-lucide="bell"></i><p>Aucune notification pour le moment.</p></div>`
           : `<div class="liste-cartes">${liste.map(n => `
@@ -236,7 +246,7 @@ const Espace = (() => {
                      <div class="details">${formaterDate(n.dateEnvoi)}</div></div>
                 ${n.lue ? "" : '<span class="badge badge-rouge">Nouvelle</span>'}
               </article>`).join("")}</div>`;
-        liste.filter(n => !n.lue).forEach(n => Magasin.modifier("notifications", n.id, { lue: true }));
+        if (liste.some(n => !n.lue)) await Api.envoyer("/api/notifications/lues");   // tout marquer comme lu
       }
     };
     for (const id of ["accueil", "notifications"]) vues[id] = { ...vues[id], ...dejaEnregistrees[id] };
@@ -249,17 +259,14 @@ const Espace = (() => {
     },
 
     /** Point d'entrée d'une page d'espace. */
-    demarrer(profil) {
-      utilisateur = Session.exigerProfil(profil);
+    async demarrer(profil) {
+      utilisateur = await Session.exigerProfil(profil);    // demande au serveur « qui suis-je ? »
       if (!utilisateur) return;
+      Api.siNonConnecte(() => window.location.replace("connexion.html"));   // session expirée
+      setInterval(majCompteurNotifications, 30000);          // nouvelles notifications : toutes les 30 s
       enregistrerVuesCommunes();
       construireCadre();
       window.addEventListener("hashchange", afficherVue);
-      // « Temps réel » simulé : si un autre onglet modifie les données (ex. le chef d'équipe met à jour
-      // l'avancement), l'écran se réactualise — sauf si une fenêtre de saisie est ouverte.
-      window.addEventListener("storage", e => {
-        if (e.key?.startsWith("oliveconnect-donnees") && !document.querySelector("dialog[open]")) afficherVue();
-      });
       afficherVue();
       Visite.demarrerSiPremiereFois(etapesVisite(), utilisateur.login);
     },
@@ -352,23 +359,46 @@ function blocVide(icone, texte) {
   return `<div class="carte-ui vide"><i data-lucide="${icone}"></i><p>${texte}</p></div>`;
 }
 
-/** Nom complet d'un utilisateur à partir de son identifiant. */
+/* ---------------------------------------------------------------------
+   Noms affichés : le serveur envoie des IDENTIFIANTS (chefEquipeId: 4, vergerId: 2…).
+   Avant chaque écran du personnel, on relit l'annuaire et la liste des vergers
+   pour pouvoir écrire « Hedi Jemli » ou « Verger des Oliviers » au lieu d'un numéro.
+   --------------------------------------------------------------------- */
+const Noms = { personnes: new Map(), vergers: new Map() };
+
+async function chargerNoms() {
+  const [personnes, vergers] = await Promise.all([Api.lire("/api/annuaire"), Api.lire("/api/vergers")]);
+  Noms.personnes = new Map(personnes.map(p => [p.id, p]));
+  Noms.vergers = new Map(vergers.map(v => [v.id, v]));
+}
+
+/** Nom complet d'une personne à partir de son identifiant. */
 function nomUtilisateur(id) {
-  const u = Magasin.trouver("utilisateurs", id);
+  const u = Noms.personnes.get(id);
   return u ? `${u.prenom} ${u.nom}` : "—";
 }
 
-/** Envoie une notification à tous les utilisateurs d'un profil. */
-function notifierProfil(profil, message) {
-  Magasin.lire("utilisateurs").filter(u => u.profil === profil && u.actif)
-    .forEach(u => Magasin.notifier(u.id, message));
+/** Le verger (objet complet) à partir de son identifiant. */
+const vergerConnu = id => Noms.vergers.get(id);
+
+/**
+ * Lance une action sur le serveur (ex. accepter une demande). Si le serveur refuse
+ * (règle métier, transition interdite, droits…), on affiche SON message et on renvoie null.
+ */
+async function tenter(action, titreErreur = "Action refusée") {
+  try {
+    return await action();
+  } catch (e) {
+    afficherToast(titreErreur, echapper(e.message), "erreur");
+    return null;
+  }
 }
 
 /** Quantité en kilogrammes, écrite à la française : 12 000 kg */
 const kg = n => `${Number(n).toLocaleString("fr-FR")} kg`;
 
 function nomVerger(id) {
-  return Magasin.trouver("vergers", id)?.nom ?? "Verger supprimé";
+  return Noms.vergers.get(id)?.nom ?? "Verger supprimé";
 }
 
 /** Nombre strictement positif (superficie, quantité). */

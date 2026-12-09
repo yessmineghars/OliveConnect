@@ -27,6 +27,11 @@ public class ControleurRessources {
     public record DetailRessource(Ressource ressource, List<Affectation> affectations, List<Disponibilite> indisponibilites) {
     }
 
+    /** ⚠ Ajouté à l'étape 5 : tout ce qu'il faut pour le calendrier de disponibilité (A1 de 2.4.14) en une requête. */
+    public record Calendrier(List<Ressource> ressources, List<Affectation> affectations,
+                             List<Disponibilite> indisponibilites) {
+    }
+
     public record DonneesIndisponibilite(LocalDate dateDebut, LocalDate dateFin, String motif) {
     }
 
@@ -40,13 +45,20 @@ public class ControleurRessources {
 
     @GetMapping("/ressources")
     public List<Ressource> lister() {
-        courant.get();
+        courant.exigerPersonnel();
         return affectations.lister();
+    }
+
+    @GetMapping("/ressources/calendrier")
+    public Calendrier calendrier() {
+        courant.exigerPersonnel();
+        return new Calendrier(affectations.lister(), affectations.toutesLesAffectations(),
+                affectations.toutesLesIndisponibilites());
     }
 
     @GetMapping("/ressources/{id}")
     public DetailRessource detail(@PathVariable Long id) {
-        courant.get();
+        courant.exigerPersonnel();
         return new DetailRessource(affectations.ressource(id), affectations.affectationsDe(id),
                 affectations.indisponibilitesDe(id));
     }

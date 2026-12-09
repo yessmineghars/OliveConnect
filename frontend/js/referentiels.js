@@ -77,8 +77,18 @@ const TYPES_SIGNALEMENT = ["Maturité optimale", "Pluie", "Ravageurs", "Autre"];
 const VARIETES = ["Chemlali", "Chetoui", "Oueslati", "Zalmati", "Zarrazi", "Autre"];
 
 /** Variétés réellement proposées : celles réglées par l'administrateur, sinon la liste de départ. */
+let varietesServeur = null;       // liste gérée par l'administrateur, lue une fois par page
+
 function listeVarietes() {
-  return (typeof Magasin !== "undefined" && Magasin.trouver("parametres", 1)?.varietes) || VARIETES;
+  return varietesServeur || VARIETES;
+}
+
+/** Étape 5 : lit les variétés sur le serveur (GET /api/parametres) ; liste par défaut en cas d'échec. */
+async function chargerVarietes() {
+  if (!varietesServeur) {
+    try { varietesServeur = (await Api.lire("/api/parametres")).varietes; } catch { /* liste par défaut */ }
+  }
+  return listeVarietes();
 }
 
 /** Motifs d'une récolte urgente (fiche 2.4.4) — attribut Recolte.motifUrgence */

@@ -4,46 +4,28 @@
    ouvriers (FormulaireOuvrier), matériels, calendrier de disponibilité,
    + approvisionnements (filets, vibreurs = classe Materiel avec une quantité).
    Hiérarchie : Ressource (abstraite) → Ouvrier ; Materiel → Tracteur, Benne.
+   Étape 5 : API /api/ouvriers, /api/materiels, /api/ressources (GestionnaireOuvriers,
+   GestionnaireMateriels, GestionnaireAffectations). Le cycle de vie du matériel
+   (fig. 3.15 : panne → maintenance → réparé ou hors service) est appliqué par le serveur.
    ===================================================================== */
 
-const ressourcesDeType = type => Magasin.lire("ressources").filter(r => r.type === type);
+const SEUIL_STOCK = 5;            // même seuil que GestionnaireMateriels.SEUIL_STOCK
+
+/** Ressources, affectations et indisponibilités en UNE requête (GET /api/ressources/calendrier). */
+const lireCalendrier = () => Api.lire("/api/ressources/calendrier");
 
 /** Prochaine indisponibilité déclarée (aujourd'hui ou plus tard). */
-function prochaineIndispo(ressourceId) {
-  return Magasin.lire("disponibilites").filter(d => d.ressourceId === ressourceId && d.dateFin >= aujourdhui())
+function prochaineIndispo(cal, ressourceId) {
+  return cal.indisponibilites.filter(d => d.ressourceId === ressourceId && d.dateFin >= aujourdhui())
     .sort((a, b) => a.dateDebut.localeCompare(b.dateDebut))[0];
 }
 
-/**
- * E2 : tournées planifiées touchées si la ressource disparaît (ou devient indisponible sur une période).
- * Renvoie la liste des affectations concernées.
- */
-function affectationsTouchees(ressourceId, debut = aujourdhui(), fin = "9999-12-31") {
-  return Magasin.lire("affectations").filter(a => a.ressourceId === ressourceId && STATUTS_AFFECTATION_ACTIFS.includes(a.statut)
-    && a.dateDebut <= fin && a.dateFin >= debut);
-}
-
-/** Avertit, puis (si confirmé) retire la ressource des tournées et prévient le responsable de collecte. */
-async function confirmerImpact(ressource, affectations, action) {
-  if (affectations.length === 0) return true;
-  if (affectations.some(a => a.statut === "EN_COURS")) {
-    afficherToast("Opération refusée", `${echapper(ressource.nom)} est utilisé par une tournée en cours.`, "erreur");
-    return false;
-  }
-  const tournees = [...new Set(affectations.map(a => a.tourneeId))];
-  const ok = await demanderConfirmation("Ressource affectée à des tournées",
-    `${echapper(ressource.nom)} est affecté à : ${tournees.map(id => `tournée n°${id} (${formaterDate(Magasin.trouver("tournees", id).date)})`).join(", ")}.
-     Si vous confirmez « ${action} », la ressource sera retirée de ces tournées et le responsable de collecte devra les réaffecter.`, "Confirmer");
-  if (!ok) return false;
-  affectations.forEach(a => Magasin.modifier("affectations", a.id, { statut: "ANNULEE" }));
-  tournees.forEach(id => notifierProfil("ResponsableCollecte",
-    `${ressource.nom} n'est plus disponible pour la tournée n°${id} : merci de réaffecter une ressource.`));
-  return true;
-}
+/** ?confirmer=true est ajouté quand l'utilisateur a accepté l'avertissement E2 (ressource affectée à des tournées). */
+const avecParametre = (chemin, confirmer) => `${chemin}${chemin.includes("?") ? "&" : "?"}confirmer=${confirmer}`;
 
 Espace.enregistrer("accueil", {
-  resume(zone) {
-    const r = Magasin.lire("ressources");
+  async resume(zone) {
+    const r = (await lireCalendrier()).ressources;
     const compter = (type, statut) => r.filter(x => x.type === type && (!statut || x.statut === statut)).length;
     zone.innerHTML = `<div class="tuiles">
       <div class="tuile"><div class="valeur">${compter("Ouvrier", "DISPONIBLE")} / ${compter("Ouvrier")}</div><div class="libelle">Ouvriers disponibles</div></div>
@@ -57,12 +39,13 @@ Espace.enregistrer("accueil", {
 /* =====================================================================
    Tableau générique d'une famille de ressources
    ===================================================================== */
-function tableauRessources(liste, colonnes) {
+function tableauRessources(cal, liste, colonnes) {
   if (liste.length === 0) return blocVide("package", "Aucune ressource enregistrée.");
   return `<div class="tableau-conteneur"><table class="tableau">
     <thead><tr>${colonnes.map(c => `<th>${c[0]}</th>`).join("")}<th>Statut</th><th>Prochaine indisponibilité</th><th>Actions</th></tr></thead>
     <tbody>${liste.map(r => {
-      const indispo = prochaineIndispo(r.id);
+      const indispo = prochaineIndispo(cal, r.id);
+      const materiel = r.type !== "Ouvrier";
       return `<tr>${colonnes.map(c => `<td>${c[1](r)}</td>`).join("")}
         <td>${badgeStatut(STATUT_RESSOURCE, r.statut)}</td>
         <td>${indispo ? `${formaterDate(indispo.dateDebut)} → ${formaterDate(indispo.dateFin)}<br><span class="aide-champ">${echapper(indispo.motif)}</span>` : "—"}</td>
@@ -70,17 +53,24 @@ function tableauRessources(liste, colonnes) {
           <button class="btn btn-contour btn-petit" data-consulter="${r.id}" aria-label="Consulter ${echapper(r.nom)}"><i data-lucide="eye"></i></button>
           <button class="btn btn-contour btn-petit" data-modifier="${r.id}" aria-label="Modifier ${echapper(r.nom)}"><i data-lucide="pencil"></i></button>
           <button class="btn btn-contour btn-petit" data-indispo="${r.id}" aria-label="Déclarer une indisponibilité"><i data-lucide="calendar-x"></i></button>
-          <button class="btn btn-contour btn-petit" data-supprimer="${r.id}" aria-label="Supprimer ${echapper(r.nom)}"><i data-lucide="trash-2"></i></button>
+          ${materiel && ["DISPONIBLE", "AFFECTE"].includes(r.statut) ? `<button class="btn btn-contour btn-petit" data-panne="${r.id}">Panne</button>` : ""}
+          ${materiel && r.statut === "EN_MAINTENANCE" ? `<button class="btn btn-contour btn-petit" data-reparee="${r.id}">Réparé</button>
+            <button class="btn btn-contour btn-petit" data-irreparable="${r.id}">Irréparable</button>` : ""}
+          ${!materiel || r.statut === "HORS_SERVICE" ? `<button class="btn btn-contour btn-petit" data-supprimer="${r.id}" aria-label="Supprimer ${echapper(r.nom)}"><i data-lucide="trash-2"></i></button>` : ""}
         </div></td></tr>`;
     }).join("")}</tbody></table></div>`;
 }
 
-function brancherActions(conteneur) {
-  const r = b => Magasin.trouver("ressources", b.dataset[Object.keys(b.dataset)[0]]);
-  conteneur.querySelectorAll("[data-consulter]").forEach(b => b.addEventListener("click", () => consulterRessource(r(b))));
-  conteneur.querySelectorAll("[data-modifier]").forEach(b => b.addEventListener("click", () => formulaireRessource(r(b).type, r(b))));
-  conteneur.querySelectorAll("[data-indispo]").forEach(b => b.addEventListener("click", () => declarerIndisponibilite(r(b))));
-  conteneur.querySelectorAll("[data-supprimer]").forEach(b => b.addEventListener("click", () => supprimerRessource(r(b))));
+function brancherActions(conteneur, cal) {
+  const r = (b, cle) => cal.ressources.find(x => x.id === Number(b.dataset[cle]));
+  const brancher = (cle, action) => conteneur.querySelectorAll(`[data-${cle}]`).forEach(b => b.addEventListener("click", () => action(r(b, cle))));
+  brancher("consulter", consulterRessource);
+  brancher("modifier", x => formulaireRessource(x.type, cal, x));
+  brancher("indispo", declarerIndisponibilite);
+  brancher("supprimer", supprimerRessource);
+  brancher("panne", signalerPanne);
+  brancher("reparee", x => changerEtatMateriel(x, "fin-maintenance", "Fin de maintenance", "est de nouveau disponible."));
+  brancher("irreparable", x => changerEtatMateriel(x, "irreparable", "Matériel hors service", "est hors service : il peut maintenant être supprimé."));
 }
 
 /* ---------- Ouvriers ---------- */
@@ -89,14 +79,16 @@ Espace.enregistrer("ouvriers", {
   aide: `<p>Les ouvriers saisonniers : nom, compétences, contact et disponibilités.</p>
          <p>L'icône calendrier barré déclare une absence. Si l'ouvrier est déjà affecté à une tournée planifiée,
          un avertissement liste les tournées concernées.</p>`,
-  afficher(conteneur) {
+  async afficher(conteneur) {
+    const cal = await lireCalendrier();
+    const ouvriers = cal.ressources.filter(r => r.type === "Ouvrier");
     conteneur.innerHTML = `
-      <div class="entete-vue"><p>${ressourcesDeType("Ouvrier").length} ouvrier(s)</p>
+      <div class="entete-vue"><p>${ouvriers.length} ouvrier(s)</p>
         <button class="btn btn-principal" id="ajouter"><i data-lucide="plus"></i>Ajouter un ouvrier</button></div>
-      ${tableauRessources(ressourcesDeType("Ouvrier"), [
+      ${tableauRessources(cal, ouvriers, [
         ["Nom", r => `<strong>${echapper(r.nom)}</strong>`], ["Compétences", r => echapper(r.fonction ?? "")], ["Téléphone", r => echapper(r.telephone ?? "")]])}`;
-    conteneur.querySelector("#ajouter").addEventListener("click", () => formulaireRessource("Ouvrier"));
-    brancherActions(conteneur);
+    conteneur.querySelector("#ajouter").addEventListener("click", () => formulaireRessource("Ouvrier", cal));
+    brancherActions(conteneur, cal);
   }
 });
 
@@ -106,33 +98,36 @@ let ongletMateriel = "Tracteur";
 Espace.enregistrer("materiels", {
   titre: "Matériels",
   aide: `<p>Tracteurs et bennes : identifiant (unique), état et capacité des bennes.</p>
-         <p>Un matériel « En maintenance » ou « Hors service » ne peut pas être affecté à une tournée.</p>`,
-  afficher(conteneur) {
+         <p>Cycle de vie : <strong>Panne</strong> → « En maintenance » ; puis <strong>Réparé</strong> (de nouveau disponible)
+         ou <strong>Irréparable</strong> (« Hors service »). Seul un matériel hors service peut être supprimé.
+         Un matériel en maintenance ou hors service ne peut pas être affecté à une tournée.</p>`,
+  async afficher(conteneur) {
+    const cal = await lireCalendrier();
+    const deType = type => cal.ressources.filter(r => r.type === type);
     const tracteurs = ongletMateriel === "Tracteur";
     conteneur.innerHTML = `
       <div class="entete-vue">
         <div class="onglets" role="tablist" style="margin:0">
-          <button role="tab" data-onglet="Tracteur" aria-selected="${tracteurs}">Tracteurs (${ressourcesDeType("Tracteur").length})</button>
-          <button role="tab" data-onglet="Benne" aria-selected="${!tracteurs}">Bennes (${ressourcesDeType("Benne").length})</button>
+          <button role="tab" data-onglet="Tracteur" aria-selected="${tracteurs}">Tracteurs (${deType("Tracteur").length})</button>
+          <button role="tab" data-onglet="Benne" aria-selected="${!tracteurs}">Bennes (${deType("Benne").length})</button>
         </div>
         <button class="btn btn-principal" id="ajouter"><i data-lucide="plus"></i>Ajouter ${tracteurs ? "un tracteur" : "une benne"}</button>
       </div>
-      ${tableauRessources(ressourcesDeType(ongletMateriel), tracteurs
+      ${tableauRessources(cal, deType(ongletMateriel), tracteurs
         ? [["Nom", r => `<strong>${echapper(r.nom)}</strong>`], ["Identifiant", r => r.reference], ["Modèle", r => echapper(r.modele ?? "")]]
         : [["Nom", r => `<strong>${echapper(r.nom)}</strong>`], ["Identifiant", r => r.reference], ["Capacité", r => kg(r.capaciteKg)]])}`;
     conteneur.querySelectorAll("[data-onglet]").forEach(b => b.addEventListener("click", () => { ongletMateriel = b.dataset.onglet; Espace.rafraichir(); }));
-    conteneur.querySelector("#ajouter").addEventListener("click", () => formulaireRessource(ongletMateriel));
-    brancherActions(conteneur);
+    conteneur.querySelector("#ajouter").addEventListener("click", () => formulaireRessource(ongletMateriel, cal));
+    brancherActions(conteneur, cal);
   }
 });
 
 /* ---------- Formulaire commun (ajout / modification) ---------- */
-function formulaireRessource(type, r = null) {
+function formulaireRessource(type, cal, r = null) {
   const x = r ?? {};
   const champ = (id, libelle, nom, attributs = "", obligatoire = true) =>
     `<div class="champ"><label for="${id}">${libelle}${obligatoire ? ' <span class="obligatoire">*</span>' : ""}</label>
       <input id="${id}" name="${nom}" value="${echapper(String(x[nom] ?? ""))}" ${attributs}><div class="erreur-msg"></div></div>`;
-  const etats = [["DISPONIBLE", "Disponible"], ["EN_MAINTENANCE", "En maintenance"], ["HORS_SERVICE", "Hors service"]];
   let champs = champ("res-nom", "Nom", "nom");
   const regles = { "res-nom": [Regles.obligatoire(), Regles.longueurMin(2)] };
 
@@ -142,8 +137,8 @@ function formulaireRessource(type, r = null) {
     regles["res-fonction"] = [Regles.obligatoire()];
     regles["res-tel"] = [Regles.obligatoire(), Regles.motif(/^\d{8}$/, "Le numéro doit contenir 8 chiffres.")];
   } else {
-    // E1 : identifiant de matériel unique
-    const identifiantLibre = val => Magasin.lire("ressources").some(o => o.type !== "Ouvrier" && o.reference === Number(val) && o.id !== x.id)
+    // E1 : identifiant de matériel unique (contrôlé aussi par le serveur)
+    const identifiantLibre = val => cal.ressources.some(o => o.type !== "Ouvrier" && o.reference === Number(val) && o.id !== x.id)
       ? "Cet identifiant est déjà utilisé par un autre matériel." : null;
     champs += champ("res-ref", "Identifiant", "reference", 'type="number" min="1" step="1"');
     regles["res-ref"] = [Regles.obligatoire(), Regles.motif(/^[1-9]\d*$/, "Nombre entier positif."), identifiantLibre];
@@ -158,67 +153,46 @@ function formulaireRessource(type, r = null) {
         + champ("res-qte", "Quantité en stock", "quantite", 'type="number" min="0" step="1"');
       regles["res-qte"] = [Regles.obligatoire(), Regles.motif(/^\d+$/, "Nombre entier positif ou nul.")];
     }
-    if (type !== "Materiel" && x.statut !== "AFFECTE") {
-      champs += `<div class="champ"><label for="res-etat">État</label>
-        <select id="res-etat" name="statut">${options(etats, x.statut ?? "DISPONIBLE")}</select><div class="erreur-msg"></div></div>`;
-    }
   }
   const libelles = { Ouvrier: "un ouvrier", Tracteur: "un tracteur", Benne: "une benne", Materiel: "un matériel" };
 
   ouvrirFormulaire(r ? `Modifier ${echapper(r.nom)}` : `Ajouter ${libelles[type]}`, `<div class="grille-form">${champs}</div>`, regles, async d => {
-    const donnees = { nom: d.nom.trim(), dateMiseAJour: maintenant() };
-    if (type === "Ouvrier") Object.assign(donnees, { fonction: d.fonction.trim(), telephone: d.telephone.trim() });
-    else Object.assign(donnees, { reference: Number(d.reference), quantite: type === "Materiel" ? Number(d.quantite) : 1 });
-    if (type === "Tracteur") donnees.modele = d.modele?.trim() ?? "";
-    if (type === "Benne") donnees.capaciteKg = Number(d.capaciteKg);
-    if (type === "Materiel") donnees.typeMateriel = d.typeMateriel;
-    if (d.statut) donnees.statut = d.statut;
-
-    if (r) {
-      // Passer en maintenance / hors service un matériel affecté : avertissement E2
-      if (["EN_MAINTENANCE", "HORS_SERVICE"].includes(d.statut) && !(await confirmerImpact(r, affectationsTouchees(r.id), "mise hors service"))) return "Opération annulée.";
-      Magasin.modifier("ressources", r.id, donnees);
-      afficherToast("Ressource modifiée", `${echapper(donnees.nom)} a été mis à jour.`);
-    } else {
-      Magasin.ajouter("ressources", { type, statut: "DISPONIBLE", ...donnees });
-      afficherToast("Ressource ajoutée", `${echapper(donnees.nom)} est disponible pour les tournées.`);
-    }
+    const chemin = type === "Ouvrier" ? "/api/ouvriers" : "/api/materiels";
+    const corps = type === "Ouvrier"
+      ? { nom: d.nom.trim(), fonction: d.fonction.trim(), telephone: d.telephone.trim() }
+      : { type, nom: d.nom.trim(), reference: Number(d.reference), modele: d.modele?.trim() ?? null,
+          capaciteKg: type === "Benne" ? Number(d.capaciteKg) : null,
+          typeMateriel: type === "Materiel" ? d.typeMateriel : null, quantite: type === "Materiel" ? Number(d.quantite) : null };
+    try {
+      if (r) await Api.modifier(`${chemin}/${r.id}`, corps); else await Api.envoyer(chemin, corps);
+    } catch (e) { return e.message; }
+    afficherToast(r ? "Ressource modifiée" : "Ressource ajoutée",
+      r ? `${echapper(corps.nom)} a été mis à jour.` : `${echapper(corps.nom)} est disponible pour les tournées.`);
     Espace.rafraichir();
   });
 }
 
-/** Consultation : affectations et indisponibilités ; une indisponibilité peut être levée. */
-function consulterRessource(r) {
-  const affectations = Magasin.lire("affectations").filter(a => a.ressourceId === r.id).sort((a, b) => b.dateDebut.localeCompare(a.dateDebut));
-  const periodes = Magasin.lire("disponibilites").filter(d => d.ressourceId === r.id);
+/** Consultation : affectations et indisponibilités (GET /api/ressources/{id}) ; une indisponibilité peut être levée. */
+async function consulterRessource(r) {
+  const d = await Api.lire(`/api/ressources/${r.id}`);
   const fenetre = ouvrirFenetre(echapper(r.nom), `
-    <p>${echapper(r.type)} ${badgeStatut(STATUT_RESSOURCE, r.statut)}${r.dateMiseAJour ? ` · modifié le ${formaterDate(r.dateMiseAJour)}` : ""}</p>
+    <p>${echapper(r.type)} ${badgeStatut(STATUT_RESSOURCE, d.ressource.statut)}${d.ressource.dateMiseAJour ? ` · modifié le ${formaterDate(d.ressource.dateMiseAJour)}` : ""}</p>
     <h3 style="font-size:1rem">Affectations</h3>
-    ${affectations.length ? `<ul>${affectations.map(a => `<li>${formaterDate(a.dateDebut)} — tournée n°${a.tourneeId} ${badgeStatut(STATUT_AFFECTATION, a.statut)}</li>`).join("")}</ul>` : "<p>Aucune.</p>"}
+    ${d.affectations.length ? `<ul>${d.affectations.map(a => `<li>${formaterDate(a.dateDebut)} — tournée n°${a.tourneeId} ${badgeStatut(STATUT_AFFECTATION, a.statut)}</li>`).join("")}</ul>` : "<p>Aucune.</p>"}
     <h3 style="font-size:1rem">Indisponibilités</h3>
-    ${periodes.length ? `<ul>${periodes.map(p => `<li>${formaterDate(p.dateDebut)} → ${formaterDate(p.dateFin)} : ${echapper(p.motif)}
+    ${d.indisponibilites.length ? `<ul>${d.indisponibilites.map(p => `<li>${formaterDate(p.dateDebut)} → ${formaterDate(p.dateFin)} : ${echapper(p.motif)}
       <button class="btn btn-contour btn-petit" data-lever="${p.id}">Lever</button></li>`).join("")}</ul>` : "<p>Aucune.</p>"}`);
-  fenetre.querySelectorAll("[data-lever]").forEach(b => b.addEventListener("click", () => {
-    Magasin.supprimer("disponibilites", Number(b.dataset.lever));
-    majStatutSelonIndispo(r.id);
+  fenetre.querySelectorAll("[data-lever]").forEach(b => b.addEventListener("click", async () => {
     fenetre.close();
-    afficherToast("Indisponibilité levée", `${echapper(r.nom)} est de nouveau planifiable sur cette période.`);
+    // DELETE répond « 204 No Content » (corps vide) : on renvoie true pour dire « réussi »
+    if (await tenter(() => Api.supprimer(`/api/indisponibilites/${b.dataset.lever}`).then(() => true))) {
+      afficherToast("Indisponibilité levée", `${echapper(r.nom)} est de nouveau planifiable sur cette période.`);
+    }
     Espace.rafraichir();
   }));
 }
 
-/** Le statut « Indisponible » suit les périodes déclarées qui couvrent aujourd'hui. */
-function majStatutSelonIndispo(ressourceId) {
-  const r = Magasin.trouver("ressources", ressourceId);
-  const aujourdHuiIndispo = Magasin.lire("disponibilites").some(d => d.ressourceId === ressourceId && d.dateDebut <= aujourdhui() && aujourdhui() <= d.dateFin);
-  if (aujourdHuiIndispo && ["DISPONIBLE", "AFFECTE"].includes(r.statut)) Magasin.modifier("ressources", r.id, { statut: "INDISPONIBLE" });
-  if (!aujourdHuiIndispo && r.statut === "INDISPONIBLE") {
-    const affectee = Magasin.lire("affectations").some(a => a.ressourceId === r.id && STATUTS_AFFECTATION_ACTIFS.includes(a.statut));
-    Magasin.modifier("ressources", r.id, { statut: affectee ? "AFFECTE" : "DISPONIBLE" });
-  }
-}
-
-/** A2 : déclarer une indisponibilité temporaire (panne, absence). */
+/** A2 : déclarer une indisponibilité temporaire (panne prévue, absence). */
 function declarerIndisponibilite(r) {
   ouvrirFormulaire(`Indisponibilité — ${echapper(r.nom)}`, `
     <div class="grille-form">
@@ -231,35 +205,52 @@ function declarerIndisponibilite(r) {
     "ind-fin": [Regles.obligatoire(), v => (v < document.getElementById("ind-debut").value ? "La fin doit être après le début." : null)],
     "ind-motif": [Regles.obligatoire()]
   }, async d => {
-    if (!(await confirmerImpact(r, affectationsTouchees(r.id, d.dateDebut, d.dateFin), "indisponibilité"))) return "Opération annulée.";
-    Magasin.ajouter("disponibilites", { ressourceId: r.id, dateDebut: d.dateDebut, dateFin: d.dateFin, motif: d.motif.trim() });
-    majStatutSelonIndispo(r.id);
+    // E2 : si l'ouvrier est affecté sur la période, le serveur demande une confirmation (409 CONFIRMATION_REQUISE)
+    let ok;
+    try {
+      ok = await Api.avecConfirmation(confirmer => Api.envoyer(avecParametre(`/api/ressources/${r.id}/indisponibilites`, confirmer),
+        { dateDebut: d.dateDebut, dateFin: d.dateFin, motif: d.motif.trim() }), "Ressource affectée à des tournées");
+    } catch (e) { return e.message; }
+    if (!ok) return "Opération annulée.";
     afficherToast("Indisponibilité enregistrée", `${echapper(r.nom)} : du ${formaterDate(d.dateDebut)} au ${formaterDate(d.dateFin)}.`);
     Espace.rafraichir();
   });
 }
 
+/** Cycle de vie du matériel (fig. 3.15) : panne → « En maintenance » (avec avertissement E2 s'il est affecté). */
+async function signalerPanne(r) {
+  const ok = await tenter(() => Api.avecConfirmation(
+    confirmer => Api.envoyer(avecParametre(`/api/materiels/${r.id}/panne`, confirmer)), "Matériel affecté à des tournées"));
+  if (ok) afficherToast("Panne enregistrée", `${echapper(r.nom)} est en maintenance.`);
+  Espace.rafraichir();
+}
+
+async function changerEtatMateriel(r, action, titre, texte) {
+  if (await tenter(() => Api.envoyer(`/api/materiels/${r.id}/${action}`))) afficherToast(titre, `${echapper(r.nom)} ${texte}`);
+  Espace.rafraichir();
+}
+
 async function supprimerRessource(r) {
-  if (!(await confirmerImpact(r, affectationsTouchees(r.id), "suppression"))) return;
   const ok = await demanderConfirmation("Supprimer cette ressource ?", `<strong>${echapper(r.nom)}</strong> sera retiré du référentiel.`, "Supprimer");
   if (!ok) return;
-  Magasin.supprimer("ressources", r.id);
-  Magasin.lire("disponibilites").filter(d => d.ressourceId === r.id).forEach(d => Magasin.supprimer("disponibilites", d.id));
-  afficherToast("Ressource supprimée", `${echapper(r.nom)} a été supprimé.`);
+  // Ouvrier affecté → avertissement E2 du serveur ; matériel → seulement s'il est « Hors service » (règle du serveur)
+  const resultat = await tenter(() => r.type === "Ouvrier"
+    ? Api.avecConfirmation(confirmer => Api.supprimer(avecParametre(`/api/ouvriers/${r.id}`, confirmer)).then(() => true),
+      "Ouvrier affecté à des tournées")
+    : Api.supprimer(`/api/materiels/${r.id}`).then(() => true), "Suppression refusée");
+  if (resultat) afficherToast("Ressource supprimée", `${echapper(r.nom)} a été supprimé.`);
   Espace.rafraichir();
 }
 
 /* =====================================================================
    Approvisionnements : filets, vibreurs… (Materiel avec quantité)
    ===================================================================== */
-const SEUIL_STOCK = 5;
-
 Espace.enregistrer("approvisionnements", {
   titre: "Approvisionnements",
   aide: `<p>Le petit matériel distribué aux équipes (filets, vibreurs…). Utilisez « Entrée / sortie » pour mettre à jour le stock.
          Un stock inférieur à ${SEUIL_STOCK} est signalé.</p>`,
-  afficher(conteneur) {
-    const liste = ressourcesDeType("Materiel");
+  async afficher(conteneur) {
+    const [liste, cal] = await Promise.all([Api.lire("/api/materiels/approvisionnements"), lireCalendrier()]);
     conteneur.innerHTML = `
       <div class="entete-vue"><p>${liste.length} article(s)</p>
         <button class="btn btn-principal" id="ajouter"><i data-lucide="plus"></i>Ajouter un article</button></div>
@@ -271,12 +262,11 @@ Espace.enregistrer("approvisionnements", {
           <td><div class="actions">
             <button class="btn btn-secondaire btn-petit" data-stock="${m.id}">Entrée / sortie</button>
             <button class="btn btn-contour btn-petit" data-modifier="${m.id}" aria-label="Modifier"><i data-lucide="pencil"></i></button>
-            <button class="btn btn-contour btn-petit" data-supprimer="${m.id}" aria-label="Supprimer"><i data-lucide="trash-2"></i></button>
           </div></td></tr>`).join("")}</tbody></table></div>`}`;
-    conteneur.querySelector("#ajouter").addEventListener("click", () => formulaireRessource("Materiel"));
-    conteneur.querySelectorAll("[data-modifier]").forEach(b => b.addEventListener("click", () => formulaireRessource("Materiel", Magasin.trouver("ressources", b.dataset.modifier))));
-    conteneur.querySelectorAll("[data-supprimer]").forEach(b => b.addEventListener("click", () => supprimerRessource(Magasin.trouver("ressources", b.dataset.supprimer))));
-    conteneur.querySelectorAll("[data-stock]").forEach(b => b.addEventListener("click", () => mouvementStock(Magasin.trouver("ressources", b.dataset.stock))));
+    const article = b => liste.find(m => m.id === Number(Object.values(b.dataset)[0]));
+    conteneur.querySelector("#ajouter").addEventListener("click", () => formulaireRessource("Materiel", cal));
+    conteneur.querySelectorAll("[data-modifier]").forEach(b => b.addEventListener("click", () => formulaireRessource("Materiel", cal, article(b))));
+    conteneur.querySelectorAll("[data-stock]").forEach(b => b.addEventListener("click", () => mouvementStock(article(b))));
   }
 });
 
@@ -288,10 +278,12 @@ function mouvementStock(m) {
       <div class="aide-champ">Nombre positif = entrée en stock, négatif = sortie.</div><div class="erreur-msg"></div></div>`,
   { "mv-qte": [Regles.obligatoire(), Regles.motif(/^[+-]?[1-9]\d*$/, "Nombre entier non nul."),
       v => (m.quantite + Number(v) < 0 ? `Sortie impossible : il n'y a que ${m.quantite} en stock.` : null)] },
-  d => {
-    const nouveau = m.quantite + Number(d.mouvement);
-    Magasin.modifier("ressources", m.id, { quantite: nouveau, dateMiseAJour: maintenant() });
-    afficherToast("Stock mis à jour", `${echapper(m.nom)} : ${nouveau} en stock.`);
+  async d => {
+    let maj;
+    try {
+      maj = await Api.envoyer(`/api/materiels/${m.id}/stock`, { variation: Number(d.mouvement) });
+    } catch (e) { return e.message; }
+    afficherToast("Stock mis à jour", `${echapper(m.nom)} : ${maj.quantite} en stock.`);
     Espace.rafraichir();
   });
 }
@@ -304,17 +296,17 @@ let filtreCalendrier = "";
 Espace.enregistrer("calendrier", {
   titre: "Calendrier des ressources",
   aide: "<p>Les 14 prochains jours : pour chaque ressource, la tournée à laquelle elle est affectée (n°) ou son indisponibilité. Une case vide = libre.</p>",
-  afficher(conteneur) {
+  async afficher(conteneur) {
+    const cal = await lireCalendrier();
     const jours = Array.from({ length: 14 }, (_, i) => {
       const d = new Date(`${aujourdhui()}T12:00`); d.setDate(d.getDate() + i); return d.toISOString().slice(0, 10);
     });
-    const ressources = Magasin.lire("ressources").filter(r => r.type !== "Materiel" && (!filtreCalendrier || r.type === filtreCalendrier));
-    const affectations = Magasin.lire("affectations").filter(a => STATUTS_AFFECTATION_ACTIFS.includes(a.statut) || a.statut === "TERMINEE");
-    const indispos = Magasin.lire("disponibilites");
+    const ressources = cal.ressources.filter(r => r.type !== "Materiel" && (!filtreCalendrier || r.type === filtreCalendrier));
+    const affectations = cal.affectations.filter(a => ["PLANIFIEE", "EN_COURS", "TERMINEE"].includes(a.statut));
     const cellule = (r, jour) => {
       if (["EN_MAINTENANCE", "HORS_SERVICE"].includes(r.statut) && jour === aujourdhui())
         return `<td style="background:#FBEFD5" title="${STATUT_RESSOURCE[r.statut].libelle}">Maint.</td>`;
-      const ind = indispos.find(d => d.ressourceId === r.id && d.dateDebut <= jour && jour <= d.dateFin);
+      const ind = cal.indisponibilites.find(d => d.ressourceId === r.id && d.dateDebut <= jour && jour <= d.dateFin);
       if (ind) return `<td style="background:#FBEFD5" title="${echapper(ind.motif)}">Indispo</td>`;
       const aff = affectations.find(a => a.ressourceId === r.id && a.dateDebut <= jour && jour <= a.dateFin);
       if (aff) return `<td style="background:#EFE6F2" title="Tournée n°${aff.tourneeId}">T${aff.tourneeId}</td>`;
