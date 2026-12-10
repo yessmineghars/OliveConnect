@@ -25,6 +25,13 @@
 			<groupId>org.glassfish.jaxb</groupId>
 			<artifactId>jaxb-runtime</artifactId>
 		</dependency>
+		<!-- Étape 8 : BaseX 12.4, base de données XML native, « intégrée » à l'application
+		     (pas de serveur BaseX séparé à installer ni à lancer). -->
+		<dependency>
+			<groupId>org.basex</groupId>
+			<artifactId>basex</artifactId>
+			<version>12.4</version>
+		</dependency>
 		<!-- Validation des données reçues (@NotBlank, @Positive…) -->
 		<dependency>
 			<groupId>org.springframework.boot</groupId>

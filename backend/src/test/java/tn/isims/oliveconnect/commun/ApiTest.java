@@ -29,7 +29,7 @@ import tn.isims.oliveconnect.echangesxml.meteo.SimulateurMeteo;
  * with(user("agri1")) : simule un utilisateur déjà connecté (outil de spring-security-test).
  * @DirtiesContext : ces tests modifient les données ; Spring repart d'un contexte neuf pour les autres classes.
  */
-@SpringBootTest
+@SpringBootTest(properties = "oliveconnect.base.en-memoire=true")   // base BaseX temporaire (étape 8)
 @AutoConfigureMockMvc
 @DirtiesContext(classMode = DirtiesContext.ClassMode.AFTER_CLASS)
 class ApiTest {

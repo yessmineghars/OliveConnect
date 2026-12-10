@@ -1,13 +1,14 @@
 package tn.isims.oliveconnect.collectes.service;
 
 import static org.junit.jupiter.api.Assertions.*;
+import static tn.isims.oliveconnect.Montage.relire;
 
 import java.time.LocalDate;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import tn.isims.oliveconnect.Montage;
-import tn.isims.oliveconnect.collectes.depot.DepotTourneesMemoire;
+import tn.isims.oliveconnect.collectes.depot.DepotTourneesBaseX;
 import tn.isims.oliveconnect.collectes.modele.DemandeModification;
 import tn.isims.oliveconnect.collectes.modele.Recolte;
 import tn.isims.oliveconnect.collectes.modele.StatutRecolte;
@@ -35,7 +36,7 @@ class GestionnairesRecoltesTest {
     private static final LocalDate AUJOURDHUI = LocalDate.of(2026, 12, 9);
 
     private Montage m;
-    private DepotTourneesMemoire tournees;
+    private DepotTourneesBaseX tournees;
     private GestionnaireNotifications notifications;
     private GestionnaireVergers gVergers;
     private GestionnaireRecoltes gRecoltes;
@@ -52,6 +53,13 @@ class GestionnairesRecoltesTest {
         gRecoltes = m.gRecoltes;
         gDemandes = m.gDemandes;
         verger = gVergers.ajouter(AGRI, new DonneesVerger("Verger Agareb 1", "Agareb", 12, 1200, "Chemlali", 34.74, 10.52));
+    }
+
+    /** Met une récolte dans une tournée (à la main) et l'enregistre. */
+    private Recolte planifier(Long recolteId, Long tourneeId) {
+        Recolte r = relire(m.recoltes, recolteId);
+        r.planifier(tourneeId);
+        return m.recoltes.enregistrer(r);
     }
 
     private Recolte declarerNormale(LocalDate date) {
@@ -127,7 +135,7 @@ class GestionnairesRecoltesTest {
     void dejaTraitee() {
         Recolte r = declarerNormale(AUJOURDHUI.plusDays(3));
         gDemandes.accepter(r.getId());
-        assertEquals(StatutRecolte.VALIDEE, r.getStatut());
+        assertEquals(StatutRecolte.VALIDEE, relire(m.recoltes, r.getId()).getStatut());
         assertEquals(1, notifications.nombreNonLues(AGRI));
         assertThrows(RegleMetierException.class, () -> gDemandes.refuser(r.getId(), "Trop tard"));
     }
@@ -142,8 +150,9 @@ class GestionnairesRecoltesTest {
         assertThrows(RegleMetierException.class,
                 () -> gRecoltes.demanderAnnulation(r.getId(), AGRI, "Encore"));   // une seule demande à la fois
         gDemandes.accepterDemandeModification(dm.getId());
-        assertEquals(StatutRecolte.ANNULEE, r.getStatut());
-        assertTrue(gRecoltes.raisonRefusDemande(r).isPresent());
+        Recolte relue = relire(m.recoltes, r.getId());
+        assertEquals(StatutRecolte.ANNULEE, relue.getStatut());
+        assertTrue(gRecoltes.raisonRefusDemande(relue).isPresent());
     }
 
     @Test
@@ -152,14 +161,15 @@ class GestionnairesRecoltesTest {
         Recolte r = declarerNormale(AUJOURDHUI.plusDays(3));
         gDemandes.accepter(r.getId());
         Tournee t = tournees.enregistrer(new Tournee(AUJOURDHUI.plusDays(3), 1, 3000, 4L, COLLECTE, 1L));
-        r.planifier(t.getId());
+        planifier(r.getId(), t.getId());
 
         DemandeModification dm = gRecoltes.demanderModification(r.getId(), AGRI, AUJOURDHUI.plusDays(6), 2500.0, "Pluie");
         gDemandes.accepterDemandeModification(dm.getId());
-        assertEquals(StatutRecolte.VALIDEE, r.getStatut());
-        assertNull(r.getTourneeId());
-        assertEquals(2500, r.getQuantiteEstimee());
-        assertEquals(0, t.getPoidsEstimeKg());            // la tournée ne contient plus cette récolte
+        Recolte relue = relire(m.recoltes, r.getId());
+        assertEquals(StatutRecolte.VALIDEE, relue.getStatut());
+        assertNull(relue.getTourneeId());
+        assertEquals(2500, relue.getQuantiteEstimee());
+        assertEquals(0, relire(tournees, t.getId()).getPoidsEstimeKg());   // la tournée ne contient plus cette récolte
     }
 
     @Test
@@ -168,13 +178,15 @@ class GestionnairesRecoltesTest {
         Recolte r = declarerNormale(AUJOURDHUI.plusDays(3));
         gDemandes.accepter(r.getId());
         Tournee t = tournees.enregistrer(new Tournee(AUJOURDHUI, 1, 3000, 4L, COLLECTE, 1L));
-        r.planifier(t.getId());
+        Recolte planifiee = planifier(r.getId(), t.getId());
         DemandeModification dm = gRecoltes.demanderAnnulation(r.getId(), AGRI, "Changement d'avis");
 
         t.demarrer(null);                                  // la tournée démarre entre-temps
-        r.demarrer();
+        tournees.enregistrer(t);
+        planifiee.demarrer();
+        m.recoltes.enregistrer(planifiee);
         gDemandes.accepterDemandeModification(dm.getId());
-        assertEquals(StatutDemande.REFUSEE, dm.getStatut());
-        assertEquals(StatutRecolte.EN_COURS, r.getStatut());
+        assertEquals(StatutDemande.REFUSEE, relire(m.demandesModification, dm.getId()).getStatut());
+        assertEquals(StatutRecolte.EN_COURS, relire(m.recoltes, r.getId()).getStatut());
     }
 }

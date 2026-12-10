@@ -5,8 +5,8 @@ import tn.isims.oliveconnect.performances.modele.Parametres;
 
 /**
  * Dépôt des paramètres (un seul jeu, identifiant 1).
- * Les recherches sont écrites une fois ici (méthodes « default ») ;
- * la version BaseX (étape 8) pourra les réécrire en XQuery.
+ * Les opérations de base (enregistrer, trouverParId, lister, supprimer) suffisent ;
+ * DepotParametresBaseX les réalise avec BaseX.
  */
 public interface DepotParametres extends Depot<Parametres> {
 

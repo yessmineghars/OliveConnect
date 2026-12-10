@@ -1,6 +1,7 @@
 package tn.isims.oliveconnect.collectes.service;
 
 import static org.junit.jupiter.api.Assertions.*;
+import static tn.isims.oliveconnect.Montage.relire;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -69,10 +70,15 @@ class PlanificationEtSuiviTest {
         benne2 = m.ressources.enregistrer(new Benne("Benne B2", 202, 5000));
     }
 
+    /** Version actuelle d'un objet, relue dans la base (les champs du test gardent l'état du début). */
+    private Recolte lue(Recolte r) { return relire(m.recoltes, r.getId()); }
+    private Tournee lue(Tournee t) { return relire(m.tournees, t.getId()); }
+    private Ressource lue(Ressource r) { return relire(m.ressources, r.getId()); }
+
     private Verger vergerMur(String nom) {
-        Verger v = m.vergers.enregistrer(new Verger(nom, "Agareb", 5, 500, "Chemlali", 34.7, 10.5, AGRI));
-        v.setNiveauMaturite(NiveauMat.MATURE);
-        return v;
+        Verger v = new Verger(nom, "Agareb", 5, 500, "Chemlali", 34.7, 10.5, AGRI);
+        v.setNiveauMaturite(NiveauMat.MATURE);          // avant d'enregistrer : la base garde ce qu'on lui donne
+        return m.vergers.enregistrer(v);
     }
 
     private Recolte recolteValidee(Verger v, double kg) {
@@ -102,11 +108,11 @@ class PlanificationEtSuiviTest {
     @DisplayName("Planifier : tournée « Planifiée », récoltes « Planifiées », ressources « Affecté », chef et agriculteur notifiés")
     void planifier() {
         Tournee t = planifierNormalement();
-        assertEquals(StatutTournee.PLANIFIEE, t.getStatut());
-        assertEquals(7000, t.getPoidsEstimeKg());
-        assertEquals(StatutRecolte.PLANIFIEE, recolteA.getStatut());
-        assertEquals(t.getId(), recolteB.getTourneeId());
-        assertEquals(StatutRessource.AFFECTE, benne1.getStatut());
+        assertEquals(StatutTournee.PLANIFIEE, lue(t).getStatut());
+        assertEquals(7000, lue(t).getPoidsEstimeKg());
+        assertEquals(StatutRecolte.PLANIFIEE, lue(recolteA).getStatut());
+        assertEquals(t.getId(), lue(recolteB).getTourneeId());
+        assertEquals(StatutRessource.AFFECTE, lue(benne1).getStatut());
         assertEquals(4, m.affectations.rechercherParTournee(t.getId()).size());
         assertEquals(1, m.notifications.nombreNonLues(CHEF));
         assertEquals(2, m.notifications.nombreNonLues(AGRI));      // une notification par récolte
@@ -119,7 +125,7 @@ class PlanificationEtSuiviTest {
                 formulaire(JOUR_SEC, centre.getId(), List.of(ouvrier.getId(), benne1.getId()), false)));
         assertTrue(e.getMessage().contains("tracteur"));
         assertTrue(e.getMessage().contains("bennes insuffisante"));
-        assertEquals(StatutRecolte.VALIDEE, recolteA.getStatut());   // rien n'a changé
+        assertEquals(StatutRecolte.VALIDEE, lue(recolteA).getStatut());   // rien n'a changé
     }
 
     @Test
@@ -127,6 +133,7 @@ class PlanificationEtSuiviTest {
     void pressoirSature() {
         Tournee premiere = planifierNormalement();                     // 7 000 kg vers le Centre
         premiere.setPressoirId(nord.getId());                          // … en fait vers le Nord : il reste 1 000 kg
+        m.tournees.enregistrer(premiere);
         VerificationPlanification v = m.gDemandes.verifierPlanification(List.of(recolteA.getId()), JOUR_SEC,
                 nord.getId(), List.of(), null);
         assertEquals(1000, v.capaciteRestantePressoir());
@@ -150,13 +157,15 @@ class PlanificationEtSuiviTest {
         assertTrue(e.getMessage().contains("Pluie prévue (12 mm)"));
         assertTrue(e.getMessage().contains("14/12/2026"));
         Tournee t = m.gDemandes.planifier(COLLECTE, formulaire(JOUR_PLUIE, centre.getId(), toutesLesRessources(), true));
-        assertEquals(JOUR_PLUIE, t.getDate());
+        assertEquals(JOUR_PLUIE, lue(t).getDate());
     }
 
     @Test
     @DisplayName("Maturité insuffisante → avertissement")
     void maturiteInsuffisante() {
-        m.vergers.trouverParId(recolteA.getVergerId()).orElseThrow().setNiveauMaturite(NiveauMat.IMMATURE);
+        Verger verger = relire(m.vergers, recolteA.getVergerId());
+        verger.setNiveauMaturite(NiveauMat.IMMATURE);
+        m.vergers.enregistrer(verger);
         VerificationPlanification v = m.gDemandes.verifierPlanification(List.of(recolteA.getId()), JOUR_SEC,
                 centre.getId(), toutesLesRessources(), null);
         assertFalse(v.maturite().get(0).suffisante());
@@ -172,9 +181,9 @@ class PlanificationEtSuiviTest {
         DonneesTournee sansB = new DonneesTournee(JOUR_SEC.plusDays(1), 2, CHEF, centre.getId(),
                 List.of(recolteA.getId()), toutesLesRessources(), false, false);
         m.gDemandes.modifierTournee(t.getId(), sansB);
-        assertEquals(StatutRecolte.VALIDEE, recolteB.getStatut());
-        assertEquals(3000, t.getPoidsEstimeKg());
-        assertEquals(2, t.getCreneau());
+        assertEquals(StatutRecolte.VALIDEE, lue(recolteB).getStatut());
+        assertEquals(3000, lue(t).getPoidsEstimeKg());
+        assertEquals(2, lue(t).getCreneau());
 
         m.gSuivi.demarrer(t.getId(), CHEF);
         assertThrows(RegleMetierException.class, () -> m.gDemandes.modifierTournee(t.getId(), sansB));
@@ -185,10 +194,10 @@ class PlanificationEtSuiviTest {
     void annuler() {
         Tournee t = planifierNormalement();
         m.gDemandes.annulerTournee(t.getId());
-        assertEquals(StatutTournee.ANNULEE, t.getStatut());
-        assertEquals(StatutRecolte.VALIDEE, recolteA.getStatut());
-        assertNull(recolteA.getTourneeId());
-        assertEquals(StatutRessource.DISPONIBLE, tracteur.getStatut());
+        assertEquals(StatutTournee.ANNULEE, lue(t).getStatut());
+        assertEquals(StatutRecolte.VALIDEE, lue(recolteA).getStatut());
+        assertNull(lue(recolteA).getTourneeId());
+        assertEquals(StatutRessource.DISPONIBLE, lue(tracteur).getStatut());
         assertEquals(StatutAffectation.ANNULEE, m.affectations.rechercherParTournee(t.getId()).get(0).getStatut());
         assertEquals(1, m.gSuivi.historique(t.getId()).size());
     }
@@ -200,12 +209,12 @@ class PlanificationEtSuiviTest {
     void suiviComplet() {
         Tournee t = planifierNormalement();
         m.gSuivi.demarrer(t.getId(), CHEF);
-        assertEquals(StatutRecolte.EN_COURS, recolteA.getStatut());
+        assertEquals(StatutRecolte.EN_COURS, lue(recolteA).getStatut());
         assertEquals(StatutAffectation.EN_COURS, m.affectations.rechercherParTournee(t.getId()).get(0).getStatut());
 
         // Verger A terminé
         m.gSuivi.saisirAvancement(recolteA.getId(), CHEF, new DonneesAvancement(1, 3100, StatutVerger.RECOLTE, null));
-        assertEquals(StatutRecolte.RECOLTEE, recolteA.getStatut());
+        assertEquals(StatutRecolte.RECOLTEE, lue(recolteA).getStatut());
         // Verger B : non récolté, motif obligatoire
         assertThrows(RegleMetierException.class, () -> m.gSuivi.saisirAvancement(recolteB.getId(), CHEF,
                 new DonneesAvancement(0, 0, StatutVerger.NON_RECOLTE, " ")));
@@ -214,10 +223,10 @@ class PlanificationEtSuiviTest {
         m.gSuivi.departPressoir(t.getId(), CHEF);
         m.gSuivi.terminer(t.getId(), CHEF);
 
-        assertEquals(StatutTournee.TERMINEE, t.getStatut());
-        assertEquals(StatutRecolte.VALIDEE, recolteB.getStatut());     // à replanifier (⚠ EN_COURS → VALIDEE)
-        assertNull(recolteB.getTourneeId());
-        assertEquals(StatutRessource.DISPONIBLE, benne1.getStatut());
+        assertEquals(StatutTournee.TERMINEE, lue(t).getStatut());
+        assertEquals(StatutRecolte.VALIDEE, lue(recolteB).getStatut());     // à replanifier (⚠ EN_COURS → VALIDEE)
+        assertNull(lue(recolteB).getTourneeId());
+        assertEquals(StatutRessource.DISPONIBLE, lue(benne1).getStatut());
         // Historique : démarrage, verger terminé, départ vers le pressoir, fin
         assertEquals(4, m.gSuivi.historique(t.getId()).size());
     }
@@ -250,6 +259,6 @@ class PlanificationEtSuiviTest {
         m.gSuivi.demarrer(t.getId(), CHEF);
         m.gSuivi.departPressoir(t.getId(), CHEF);
         assertEquals(1, m.notifications.nombreNonLues(PRESSOIR_RESP));
-        assertEquals("Départ vers le pressoir", t.getEtapeCourante());
+        assertEquals("Départ vers le pressoir", lue(t).getEtapeCourante());
     }
 }

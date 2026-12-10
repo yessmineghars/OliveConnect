@@ -20,7 +20,7 @@
     <statut>EN_COURS</statut>
     <latitude>34.761</latitude>
     <longitude>10.561</longitude>
-    <suivi id="1">
+    <suivi id="1" signalementRef="2">
       <date>2026-12-07T09:00:00</date>
       <commentaire>Pris en charge, visite prévue.</commentaire>
       <nouveauStatut>EN_COURS</nouveauStatut>

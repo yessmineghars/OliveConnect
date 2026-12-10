@@ -6,13 +6,11 @@ import tn.isims.oliveconnect.commun.Depot;
 
 /**
  * Dépôt de l'historique des tournées.
- * Les recherches sont écrites une fois ici (méthodes « default ») ;
- * la version BaseX (étape 8) pourra les réécrire en XQuery.
+ * Les recherches sont seulement déclarées ici (QUOI chercher) ;
+ * DepotSuivisTourneeBaseX les écrit en XQuery (COMMENT chercher).
  */
 public interface DepotSuivisTournee extends Depot<SuiviTournee> {
 
     /** UML : consulterHistorique(tournee). */
-    default List<SuiviTournee> consulterHistorique(Long tourneeId) {
-        return filtrer(s -> tourneeId.equals(s.getTourneeId()));
-    }
+    List<SuiviTournee> consulterHistorique(Long tourneeId);
 }

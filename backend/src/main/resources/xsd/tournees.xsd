@@ -9,6 +9,7 @@
                                          (une tournée sans aucune ressource affectée est refusée)
     Tournee 1 ◆— 0..* SuiviTournee     → éléments <suivi> imbriqués (historique des statuts et étapes)
     Affectation * — 1 Ressource        → attribut ressourceRef
+    Affectation * — 1 Tournee          → attribut tourneeRef (en plus de l'imbrication, étape 8)
     ChefEquipe 1 — 0..* Tournee        → attribut chefEquipeRef
     ResponsableCollecte 1 — 0..* Tournee → attribut responsableCollecteRef
     ⚠ Tournee * — 1 Pressoir (destination, décision 5) → attribut pressoirRef
@@ -32,7 +33,9 @@
     </xs:sequence>
     <xs:attribute name="id" type="Identifiant" use="required"/>
     <xs:attribute name="ressourceRef" type="Identifiant" use="required"/>
-    <!-- Pas de tourneeRef : l'affectation est rangée DANS sa tournée -->
+    <!-- Affectation * — 1 Tournee : tourneeRef (= la tournée qui contient l'affectation ;
+         utile dans la base BaseX, où chaque affectation est rangée seule, étape 8) -->
+    <xs:attribute name="tourneeRef" type="Identifiant" use="required"/>
   </xs:complexType>
 
   <!-- Classe SuiviTournee : une ligne de l'historique -->

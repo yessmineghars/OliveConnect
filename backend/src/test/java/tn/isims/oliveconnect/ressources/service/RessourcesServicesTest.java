@@ -1,6 +1,7 @@
 package tn.isims.oliveconnect.ressources.service;
 
 import static org.junit.jupiter.api.Assertions.*;
+import static tn.isims.oliveconnect.Montage.relire;
 
 import java.time.LocalDate;
 import org.junit.jupiter.api.BeforeEach;
@@ -67,7 +68,7 @@ class RessourcesServicesTest {
                 new DonneesMateriel("Materiel", "Filets", 301, null, null, "Filet", 6.0));
         assertThrows(RegleMetierException.class, () -> m.gMateriels.mouvementStock(filets.getId(), -10));
         m.gMateriels.mouvementStock(filets.getId(), -2);
-        assertTrue(m.gMateriels.stockFaible(filets));
+        assertTrue(m.gMateriels.stockFaible((Materiel) relire(m.ressources, filets.getId())));
         assertEquals(1, m.gMateriels.approvisionnements().size());
     }
 
@@ -76,12 +77,12 @@ class RessourcesServicesTest {
     void impactSurLesTournees() {
         Materiel b = m.gMateriels.ajouter(LOGISTIQUE, benne("Benne B1", 201));
         Affectation a = m.gAffectations.affecter(b.getId(), 7L, LocalDate.of(2026, 12, 12));
-        assertEquals(StatutRessource.AFFECTE, b.getStatut());
+        assertEquals(StatutRessource.AFFECTE, relire(m.ressources, b.getId()).getStatut());
 
         assertThrows(ConfirmationRequiseException.class, () -> m.gMateriels.signalerPanne(b.getId(), false));
         m.gMateriels.signalerPanne(b.getId(), true);
-        assertEquals(StatutRessource.EN_MAINTENANCE, b.getStatut());
-        assertEquals(StatutAffectation.ANNULEE, a.getStatut());
+        assertEquals(StatutRessource.EN_MAINTENANCE, relire(m.ressources, b.getId()).getStatut());
+        assertEquals(StatutAffectation.ANNULEE, relire(m.affectations, a.getId()).getStatut());
     }
 
     @Test
@@ -99,9 +100,9 @@ class RessourcesServicesTest {
         Ouvrier o = m.gOuvriers.ajouter(LOGISTIQUE, new DonneesOuvrier("Rim Zouari", "Vibreur", "50555666"));
         var periode = m.gAffectations.declarerIndisponibilite(o.getId(), Montage.AUJOURDHUI,
                 Montage.AUJOURDHUI.plusDays(2), "Maladie", false);
-        assertEquals(StatutRessource.INDISPONIBLE, o.getStatut());
-        assertEquals("Indisponible", m.gAffectations.raisonIndisponibilite(o, Montage.AUJOURDHUI, null).orElseThrow());
+        assertEquals(StatutRessource.INDISPONIBLE, relire(m.ressources, o.getId()).getStatut());
+        assertEquals("Indisponible", m.gAffectations.raisonIndisponibilite(relire(m.ressources, o.getId()), Montage.AUJOURDHUI, null).orElseThrow());
         m.gAffectations.leverIndisponibilite(periode.getId());
-        assertEquals(StatutRessource.DISPONIBLE, o.getStatut());
+        assertEquals(StatutRessource.DISPONIBLE, relire(m.ressources, o.getId()).getStatut());
     }
 }

@@ -5,8 +5,8 @@ import tn.isims.oliveconnect.comptes.modele.JournalComptes;
 
 /**
  * Dépôt du journal des opérations sur les comptes (⚠ classe ajoutée).
- * Les recherches sont écrites une fois ici (méthodes « default ») ;
- * la version BaseX (étape 8) pourra les réécrire en XQuery.
+ * Les opérations de base (enregistrer, trouverParId, lister, supprimer) suffisent ;
+ * DepotJournalComptesBaseX les réalise avec BaseX.
  */
 public interface DepotJournalComptes extends Depot<JournalComptes> {
 }

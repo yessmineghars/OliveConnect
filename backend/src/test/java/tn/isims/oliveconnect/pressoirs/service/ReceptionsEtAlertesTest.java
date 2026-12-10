@@ -1,6 +1,7 @@
 package tn.isims.oliveconnect.pressoirs.service;
 
 import static org.junit.jupiter.api.Assertions.*;
+import static tn.isims.oliveconnect.Montage.relire;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -56,8 +57,9 @@ class ReceptionsEtAlertesTest {
         m.compte(RESP_NORD, new ResponsablePressoir("Ellouze", "Nabil", "pressoir", "x", "n@exemple.tn", "1", nord.getId()));
         m.compte(RESP_SUD, new ResponsablePressoir("Sud", "Resp", "pressoir2", "x", "r@exemple.tn", "1", sud.getId()));
 
-        verger = m.vergers.enregistrer(new Verger("Verger Agareb 1", "Agareb", 12, 1200, "Chemlali", 34.742, 10.528, AGRI));
-        verger.setNiveauMaturite(NiveauMat.MATURE);
+        verger = new Verger("Verger Agareb 1", "Agareb", 12, 1200, "Chemlali", 34.742, 10.528, AGRI);
+        verger.setNiveauMaturite(NiveauMat.MATURE);       // avant d'enregistrer : la base garde ce qu'on lui donne
+        m.vergers.enregistrer(verger);
         m.ressources.enregistrer(new Ouvrier("Ali Chaabane", "Cueilleur", "1"));
         m.ressources.enregistrer(new Tracteur("Tracteur T1", 101, "New Holland"));
         b1 = (Benne) m.ressources.enregistrer(new Benne("Benne B1", 201, 5000));
@@ -89,10 +91,10 @@ class ReceptionsEtAlertesTest {
         Tournee t = tourneeEnRoute();
         assertEquals(1, m.gReceptions.tourneesAttendues(RESP_NORD).size());
         m.gReceptions.receptionner(RESP_NORD, reception(t, b1, 3500, true, null));
-        assertEquals(14500, nord.getCapaciteDisponible());
-        assertEquals(StatutTournee.EN_COURS, t.getStatut());
+        assertEquals(14500, relire(m.pressoirs, nord.getId()).getCapaciteDisponible());
+        assertEquals(StatutTournee.EN_COURS, relire(m.tournees, t.getId()).getStatut());
         m.gReceptions.receptionner(RESP_NORD, reception(t, b2, 2500, true, null));
-        assertEquals(StatutTournee.TERMINEE, t.getStatut());
+        assertEquals(StatutTournee.TERMINEE, relire(m.tournees, t.getId()).getStatut());
         assertEquals(StatutRecolte.RECOLTEE, m.recoltes.lister().get(0).getStatut());
         assertTrue(m.gReceptions.tourneesAttendues(RESP_NORD).isEmpty());
     }

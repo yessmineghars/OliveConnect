@@ -6,18 +6,14 @@ import tn.isims.oliveconnect.ressources.modele.Affectation;
 
 /**
  * Dépôt des affectations.
- * Les recherches sont écrites une fois ici (méthodes « default ») ;
- * la version BaseX (étape 8) pourra les réécrire en XQuery.
+ * Les recherches sont seulement déclarées ici (QUOI chercher) ;
+ * DepotAffectationsBaseX les écrit en XQuery (COMMENT chercher).
  */
 public interface DepotAffectations extends Depot<Affectation> {
 
     /** Affectations d'une ressource. */
-    default List<Affectation> rechercherParRessource(Long ressourceId) {
-        return filtrer(a -> ressourceId.equals(a.getRessourceId()));
-    }
+    List<Affectation> rechercherParRessource(Long ressourceId);
 
     /** Affectations d'une tournée. */
-    default List<Affectation> rechercherParTournee(Long tourneeId) {
-        return filtrer(a -> tourneeId.equals(a.getTourneeId()));
-    }
+    List<Affectation> rechercherParTournee(Long tourneeId);
 }

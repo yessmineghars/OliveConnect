@@ -7,43 +7,46 @@ import java.time.ZonedDateTime;
 import java.util.List;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
-import tn.isims.oliveconnect.collectes.depot.DepotDemandesModificationMemoire;
-import tn.isims.oliveconnect.collectes.depot.DepotRecoltesMemoire;
-import tn.isims.oliveconnect.collectes.depot.DepotSuivisTourneeMemoire;
-import tn.isims.oliveconnect.collectes.depot.DepotTourneesMemoire;
+import tn.isims.oliveconnect.collectes.depot.DepotDemandesModificationBaseX;
+import tn.isims.oliveconnect.collectes.depot.DepotRecoltesBaseX;
+import tn.isims.oliveconnect.collectes.depot.DepotSuivisTourneeBaseX;
+import tn.isims.oliveconnect.collectes.depot.DepotTourneesBaseX;
 import tn.isims.oliveconnect.collectes.service.GestionnaireDemandes;
 import tn.isims.oliveconnect.collectes.service.GestionnaireRecoltes;
 import tn.isims.oliveconnect.collectes.service.GestionnaireSuivi;
-import tn.isims.oliveconnect.comptes.depot.DepotDemandesInscriptionMemoire;
-import tn.isims.oliveconnect.comptes.depot.DepotJournalComptesMemoire;
-import tn.isims.oliveconnect.comptes.depot.DepotUtilisateursMemoire;
+import tn.isims.oliveconnect.comptes.depot.DepotDemandesInscriptionBaseX;
+import tn.isims.oliveconnect.comptes.depot.DepotJournalComptesBaseX;
+import tn.isims.oliveconnect.comptes.depot.DepotUtilisateursBaseX;
 import tn.isims.oliveconnect.comptes.modele.Utilisateur;
+import tn.isims.oliveconnect.commun.BaseOliveConnect;
+import tn.isims.oliveconnect.commun.Depot;
+import tn.isims.oliveconnect.commun.Identifiable;
 import tn.isims.oliveconnect.comptes.service.GestionnaireComptes;
 import tn.isims.oliveconnect.echangesxml.meteo.SimulateurMeteo;
-import tn.isims.oliveconnect.notifications.depot.DepotNotificationsMemoire;
+import tn.isims.oliveconnect.notifications.depot.DepotNotificationsBaseX;
 import tn.isims.oliveconnect.notifications.service.GestionnaireNotifications;
-import tn.isims.oliveconnect.performances.depot.DepotParametresMemoire;
+import tn.isims.oliveconnect.performances.depot.DepotParametresBaseX;
 import tn.isims.oliveconnect.performances.modele.Parametres;
 import tn.isims.oliveconnect.performances.service.GestionnaireParametres;
-import tn.isims.oliveconnect.pressoirs.depot.DepotPressoirsMemoire;
-import tn.isims.oliveconnect.pressoirs.depot.DepotReceptionsMemoire;
+import tn.isims.oliveconnect.pressoirs.depot.DepotPressoirsBaseX;
+import tn.isims.oliveconnect.pressoirs.depot.DepotReceptionsBaseX;
 import tn.isims.oliveconnect.pressoirs.service.GestionnairePressoirs;
 import tn.isims.oliveconnect.pressoirs.service.GestionnaireReceptions;
-import tn.isims.oliveconnect.ressources.depot.DepotAffectationsMemoire;
-import tn.isims.oliveconnect.ressources.depot.DepotDisponibilitesMemoire;
-import tn.isims.oliveconnect.ressources.depot.DepotRessourcesMemoire;
+import tn.isims.oliveconnect.ressources.depot.DepotAffectationsBaseX;
+import tn.isims.oliveconnect.ressources.depot.DepotDisponibilitesBaseX;
+import tn.isims.oliveconnect.ressources.depot.DepotRessourcesBaseX;
 import tn.isims.oliveconnect.ressources.service.GestionnaireAffectations;
 import tn.isims.oliveconnect.ressources.service.GestionnaireMateriels;
 import tn.isims.oliveconnect.ressources.service.GestionnaireOuvriers;
-import tn.isims.oliveconnect.signalements.depot.DepotSignalementsMemoire;
-import tn.isims.oliveconnect.signalements.depot.DepotSuivisSignalementMemoire;
+import tn.isims.oliveconnect.signalements.depot.DepotSignalementsBaseX;
+import tn.isims.oliveconnect.signalements.depot.DepotSuivisSignalementBaseX;
 import tn.isims.oliveconnect.signalements.service.GestionnaireSignalements;
-import tn.isims.oliveconnect.vergers.depot.DepotVergersMemoire;
+import tn.isims.oliveconnect.vergers.depot.DepotVergersBaseX;
 import tn.isims.oliveconnect.vergers.modele.NiveauMat;
 import tn.isims.oliveconnect.vergers.service.GestionnaireVergers;
 
 /**
- * Montage de test : tous les dépôts (vides, en mémoire) et tous les services, assemblés à la main,
+ * Montage de test : tous les dépôts (vides, dans une base BaseX en mémoire) et tous les services, assemblés à la main,
  * avec une horloge figée au mercredi 09/12/2026 à 10 h (heure de Tunis).
  * C'est ce que Spring fait automatiquement dans l'application ; ici on le fait nous-mêmes, sans Spring.
  */
@@ -57,23 +60,25 @@ public class Montage {
     // Dépôts
     /** BCrypt « force 4 » : moins sûr mais beaucoup plus rapide, suffisant pour les tests. */
     public final PasswordEncoder chiffreur = new BCryptPasswordEncoder(4);
-    public final DepotUtilisateursMemoire utilisateurs = new DepotUtilisateursMemoire();
-    public final DepotVergersMemoire vergers = new DepotVergersMemoire();
-    public final DepotRecoltesMemoire recoltes = new DepotRecoltesMemoire();
-    public final DepotTourneesMemoire tournees = new DepotTourneesMemoire();
-    public final DepotSuivisTourneeMemoire suivisTournee = new DepotSuivisTourneeMemoire();
-    public final DepotDemandesModificationMemoire demandesModification = new DepotDemandesModificationMemoire();
-    public final DepotRessourcesMemoire ressources = new DepotRessourcesMemoire();
-    public final DepotAffectationsMemoire affectations = new DepotAffectationsMemoire();
-    public final DepotDisponibilitesMemoire disponibilites = new DepotDisponibilitesMemoire();
-    public final DepotPressoirsMemoire pressoirs = new DepotPressoirsMemoire();
-    public final DepotNotificationsMemoire depotNotifications = new DepotNotificationsMemoire();
-    public final DepotParametresMemoire parametres = new DepotParametresMemoire();
-    public final DepotDemandesInscriptionMemoire demandesInscription = new DepotDemandesInscriptionMemoire();
-    public final DepotJournalComptesMemoire journal = new DepotJournalComptesMemoire();
-    public final DepotReceptionsMemoire receptions = new DepotReceptionsMemoire();
-    public final DepotSignalementsMemoire signalements = new DepotSignalementsMemoire();
-    public final DepotSuivisSignalementMemoire suivisSignalement = new DepotSuivisSignalementMemoire();
+    /** Base BaseX temporaire, en mémoire : chaque montage a la sienne, vide (rien n'est écrit sur le disque). */
+    public final BaseOliveConnect base = BaseOliveConnect.enMemoire();
+    public final DepotUtilisateursBaseX utilisateurs = new DepotUtilisateursBaseX(base);
+    public final DepotVergersBaseX vergers = new DepotVergersBaseX(base);
+    public final DepotRecoltesBaseX recoltes = new DepotRecoltesBaseX(base);
+    public final DepotTourneesBaseX tournees = new DepotTourneesBaseX(base);
+    public final DepotSuivisTourneeBaseX suivisTournee = new DepotSuivisTourneeBaseX(base);
+    public final DepotDemandesModificationBaseX demandesModification = new DepotDemandesModificationBaseX(base);
+    public final DepotRessourcesBaseX ressources = new DepotRessourcesBaseX(base);
+    public final DepotAffectationsBaseX affectations = new DepotAffectationsBaseX(base);
+    public final DepotDisponibilitesBaseX disponibilites = new DepotDisponibilitesBaseX(base);
+    public final DepotPressoirsBaseX pressoirs = new DepotPressoirsBaseX(base);
+    public final DepotNotificationsBaseX depotNotifications = new DepotNotificationsBaseX(base);
+    public final DepotParametresBaseX parametres = new DepotParametresBaseX(base);
+    public final DepotDemandesInscriptionBaseX demandesInscription = new DepotDemandesInscriptionBaseX(base);
+    public final DepotJournalComptesBaseX journal = new DepotJournalComptesBaseX(base);
+    public final DepotReceptionsBaseX receptions = new DepotReceptionsBaseX(base);
+    public final DepotSignalementsBaseX signalements = new DepotSignalementsBaseX(base);
+    public final DepotSuivisSignalementBaseX suivisSignalement = new DepotSuivisSignalementBaseX(base);
 
     // Services (classes de contrôle)
     public final GestionnaireNotifications notifications;
@@ -113,6 +118,14 @@ public class Montage {
                 notifications, horloge);
         gSignalements = new GestionnaireSignalements(signalements, suivisSignalement, recoltes, utilisateurs, gVergers,
                 notifications, horloge);
+    }
+
+    /**
+     * Relit un objet dans la base (étape 8). Un objet Java gardé dans un test est une COPIE :
+     * après un appel de service, c'est la version rangée dans BaseX qui compte.
+     */
+    public static <T extends Identifiable> T relire(Depot<T> depot, Long id) {
+        return depot.trouverParId(id).orElseThrow();
     }
 
     /** Ajoute un compte avec un identifiant choisi. */

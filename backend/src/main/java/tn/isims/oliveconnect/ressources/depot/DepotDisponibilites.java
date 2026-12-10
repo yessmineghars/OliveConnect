@@ -6,13 +6,11 @@ import tn.isims.oliveconnect.ressources.modele.Disponibilite;
 
 /**
  * Dépôt des périodes d'indisponibilité.
- * Les recherches sont écrites une fois ici (méthodes « default ») ;
- * la version BaseX (étape 8) pourra les réécrire en XQuery.
+ * Les recherches sont seulement déclarées ici (QUOI chercher) ;
+ * DepotDisponibilitesBaseX les écrit en XQuery (COMMENT chercher).
  */
 public interface DepotDisponibilites extends Depot<Disponibilite> {
 
     /** Indisponibilités d'une ressource. */
-    default List<Disponibilite> rechercherParRessource(Long ressourceId) {
-        return filtrer(d -> ressourceId.equals(d.getRessourceId()));
-    }
+    List<Disponibilite> rechercherParRessource(Long ressourceId);
 }

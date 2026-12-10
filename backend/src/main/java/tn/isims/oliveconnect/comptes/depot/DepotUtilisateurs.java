@@ -7,23 +7,17 @@ import tn.isims.oliveconnect.comptes.modele.Utilisateur;
 
 /**
  * Dépôt des comptes utilisateurs.
- * Les recherches sont écrites une fois ici (méthodes « default ») ;
- * la version BaseX (étape 8) pourra les réécrire en XQuery.
+ * Les recherches sont seulement déclarées ici (QUOI chercher) ;
+ * DepotUtilisateursBaseX les écrit en XQuery (COMMENT chercher).
  */
 public interface DepotUtilisateurs extends Depot<Utilisateur> {
 
     /** Compte d'un login (sert à la connexion). */
-    default Optional<Utilisateur> trouverParLogin(String login) {
-        return lister().stream().filter(u -> u.getLogin().equalsIgnoreCase(login)).findFirst();
-    }
+    Optional<Utilisateur> trouverParLogin(String login);
 
     /** Compte d'une adresse e-mail (unicité). */
-    default Optional<Utilisateur> trouverParEmail(String email) {
-        return lister().stream().filter(u -> u.getEmail() != null && u.getEmail().equalsIgnoreCase(email)).findFirst();
-    }
+    Optional<Utilisateur> trouverParEmail(String email);
 
     /** Comptes d'un profil (ex. « ResponsableCollecte »). */
-    default List<Utilisateur> rechercherParProfil(String profil) {
-        return filtrer(u -> u.getProfil().equals(profil));
-    }
+    List<Utilisateur> rechercherParProfil(String profil);
 }

@@ -6,13 +6,11 @@ import tn.isims.oliveconnect.vergers.modele.Verger;
 
 /**
  * Dépôt des vergers.
- * Les recherches sont écrites une fois ici (méthodes « default ») ;
- * la version BaseX (étape 8) pourra les réécrire en XQuery.
+ * Les recherches sont seulement déclarées ici (QUOI chercher) ;
+ * DepotVergersBaseX les écrit en XQuery (COMMENT chercher).
  */
 public interface DepotVergers extends Depot<Verger> {
 
     /** Vergers d'un agriculteur (association « possède »). */
-    default List<Verger> rechercherParAgriculteur(Long agriculteurId) {
-        return filtrer(v -> agriculteurId.equals(v.getAgriculteurId()));
-    }
+    List<Verger> rechercherParAgriculteur(Long agriculteurId);
 }

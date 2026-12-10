@@ -16,7 +16,7 @@
   <tournee id="1" chefEquipeRef="4" responsableCollecteRef="3" pressoirRef="2">
     <date>2026-12-08</date><creneau>1</creneau><poidsEstimeKg>13000</poidsEstimeKg><statut>EN_COURS</statut>
     <!-- Erreur 2 : ressource 77 absente du bilan -->
-    <affectation id="1" ressourceRef="77">
+    <affectation id="1" ressourceRef="77" tourneeRef="1">
       <dateDebut>2026-12-08</dateDebut><dateFin>2026-12-08</dateFin><statut>EN_COURS</statut>
     </affectation>
   </tournee>

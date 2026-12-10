@@ -22,7 +22,7 @@
     <latitude>34.761</latitude>
     <longitude>10.561</longitude>
     <!-- Erreur 4 : suivi sans commentaire (élément obligatoire) -->
-    <suivi id="1">
+    <suivi id="1" signalementRef="2">
       <date>2026-12-07T09:00:00</date>
       <nouveauStatut>EN_COURS</nouveauStatut>
     </suivi>

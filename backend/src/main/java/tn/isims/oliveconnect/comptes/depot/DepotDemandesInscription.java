@@ -7,13 +7,11 @@ import tn.isims.oliveconnect.comptes.modele.DemandeInscription;
 
 /**
  * Dépôt des demandes d'inscription (⚠ classe ajoutée).
- * Les recherches sont écrites une fois ici (méthodes « default ») ;
- * la version BaseX (étape 8) pourra les réécrire en XQuery.
+ * Les recherches sont seulement déclarées ici (QUOI chercher) ;
+ * DepotDemandesInscriptionBaseX les écrit en XQuery (COMMENT chercher).
  */
 public interface DepotDemandesInscription extends Depot<DemandeInscription> {
 
     /** Demandes d'un statut. */
-    default List<DemandeInscription> rechercherParStatut(StatutDemande statut) {
-        return filtrer(d -> d.getStatut() == statut);
-    }
+    List<DemandeInscription> rechercherParStatut(StatutDemande statut);
 }

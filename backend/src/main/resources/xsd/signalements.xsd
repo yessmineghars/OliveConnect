@@ -11,7 +11,8 @@
     composition Signalement 1 ◆— 0..* SuiviSignalement
                                      → éléments <suivi> IMBRIQUÉS dans le <signalement> :
                                        un suivi n'a pas de sens sans son signalement
-                                       (en Java : SuiviSignalement.signalementId, ici inutile)
+                                       + attribut signalementRef (= SuiviSignalement.signalementId en Java ;
+                                       sert dans la base BaseX où chaque suivi est rangé seul, étape 8)
     enum StatutSignalement            → type énuméré (oliveconnect-types.xsd)
     attributs String (type, gravite, decision) → texte (TexteCourt), exactement comme en Java
 -->
@@ -33,6 +34,9 @@
       <xs:element name="photo" type="PhotoDataUrl" minOccurs="0"/>
     </xs:sequence>
     <xs:attribute name="id" type="Identifiant" use="required"/>
+    <!-- SuiviSignalement * — 1 Signalement : signalementRef (= l'alerte qui contient le suivi ;
+         utile dans la base BaseX, où chaque suivi est rangé seul, étape 8) -->
+    <xs:attribute name="signalementRef" type="Identifiant" use="required"/>
   </xs:complexType>
 
   <!-- Classe Signalement -->

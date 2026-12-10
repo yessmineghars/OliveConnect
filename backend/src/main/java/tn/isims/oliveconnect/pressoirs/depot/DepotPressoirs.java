@@ -5,8 +5,8 @@ import tn.isims.oliveconnect.pressoirs.modele.Pressoir;
 
 /**
  * Dépôt des pressoirs.
- * Les recherches sont écrites une fois ici (méthodes « default ») ;
- * la version BaseX (étape 8) pourra les réécrire en XQuery.
+ * Les opérations de base (enregistrer, trouverParId, lister, supprimer) suffisent ;
+ * DepotPressoirsBaseX les réalise avec BaseX.
  */
 public interface DepotPressoirs extends Depot<Pressoir> {
 }

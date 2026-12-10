@@ -6,13 +6,11 @@ import tn.isims.oliveconnect.signalements.modele.SuiviSignalement;
 
 /**
  * Dépôt de l'historique des alertes.
- * Les recherches sont écrites une fois ici (méthodes « default ») ;
- * la version BaseX (étape 8) pourra les réécrire en XQuery.
+ * Les recherches sont seulement déclarées ici (QUOI chercher) ;
+ * DepotSuivisSignalementBaseX les écrit en XQuery (COMMENT chercher).
  */
 public interface DepotSuivisSignalement extends Depot<SuiviSignalement> {
 
     /** Historique d'une alerte. */
-    default List<SuiviSignalement> consulterHistorique(Long signalementId) {
-        return filtrer(s -> signalementId.equals(s.getSignalementId()));
-    }
+    List<SuiviSignalement> consulterHistorique(Long signalementId);
 }

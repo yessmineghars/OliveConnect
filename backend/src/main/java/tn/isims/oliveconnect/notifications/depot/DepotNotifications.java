@@ -6,13 +6,11 @@ import tn.isims.oliveconnect.notifications.modele.Notification;
 
 /**
  * Dépôt des notifications.
- * Les recherches sont écrites une fois ici (méthodes « default ») ;
- * la version BaseX (étape 8) pourra les réécrire en XQuery.
+ * Les recherches sont seulement déclarées ici (QUOI chercher) ;
+ * DepotNotificationsBaseX les écrit en XQuery (COMMENT chercher).
  */
 public interface DepotNotifications extends Depot<Notification> {
 
     /** Notifications reçues par un utilisateur. */
-    default List<Notification> rechercherParDestinataire(Long destinataireId) {
-        return filtrer(n -> destinataireId.equals(n.getDestinataireId()));
-    }
+    List<Notification> rechercherParDestinataire(Long destinataireId);
 }

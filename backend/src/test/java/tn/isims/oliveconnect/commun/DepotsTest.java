@@ -16,10 +16,10 @@ import tn.isims.oliveconnect.vergers.depot.DepotVergers;
 import tn.isims.oliveconnect.vergers.modele.Verger;
 
 /**
- * Tests des dépôts en mémoire et des données de démonstration.
+ * Tests des dépôts (BaseX depuis l'étape 8) et des données de démonstration.
  * @SpringBootTest démarre l'application : Spring crée les dépôts et charge les données.
  */
-@SpringBootTest
+@SpringBootTest(properties = "oliveconnect.base.en-memoire=true")   // base BaseX temporaire (étape 8)
 class DepotsTest {
 
     @Autowired private DepotUtilisateurs utilisateurs;

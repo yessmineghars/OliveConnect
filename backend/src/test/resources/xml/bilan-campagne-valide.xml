@@ -36,19 +36,19 @@
     <poidsEstimeKg>13000</poidsEstimeKg>
     <statut>EN_COURS</statut>
     <!-- La tournée CONTIENT ses affectations (composition) -->
-    <affectation id="1" ressourceRef="1">
+    <affectation id="1" ressourceRef="1" tourneeRef="1">
       <dateDebut>2026-12-08</dateDebut><dateFin>2026-12-08</dateFin><statut>EN_COURS</statut>
     </affectation>
-    <affectation id="2" ressourceRef="2">
+    <affectation id="2" ressourceRef="2" tourneeRef="1">
       <dateDebut>2026-12-08</dateDebut><dateFin>2026-12-08</dateFin><statut>EN_COURS</statut>
     </affectation>
-    <affectation id="3" ressourceRef="6">
+    <affectation id="3" ressourceRef="6" tourneeRef="1">
       <dateDebut>2026-12-08</dateDebut><dateFin>2026-12-08</dateFin><statut>EN_COURS</statut>
     </affectation>
-    <affectation id="4" ressourceRef="9">
+    <affectation id="4" ressourceRef="9" tourneeRef="1">
       <dateDebut>2026-12-08</dateDebut><dateFin>2026-12-08</dateFin><statut>EN_COURS</statut>
     </affectation>
-    <affectation id="5" ressourceRef="10">
+    <affectation id="5" ressourceRef="10" tourneeRef="1">
       <dateDebut>2026-12-08</dateDebut><dateFin>2026-12-08</dateFin><statut>EN_COURS</statut>
     </affectation>
     <suivi id="3">
@@ -62,10 +62,10 @@
     <creneau>1</creneau>
     <poidsEstimeKg>5500</poidsEstimeKg>
     <statut>TERMINEE</statut>
-    <affectation id="6" ressourceRef="1">
+    <affectation id="6" ressourceRef="1" tourneeRef="2">
       <dateDebut>2026-12-03</dateDebut><dateFin>2026-12-03</dateFin><statut>TERMINEE</statut>
     </affectation>
-    <affectation id="7" ressourceRef="9">
+    <affectation id="7" ressourceRef="9" tourneeRef="2">
       <dateDebut>2026-12-03</dateDebut><dateFin>2026-12-03</dateFin><statut>TERMINEE</statut>
     </affectation>
     <suivi id="1">

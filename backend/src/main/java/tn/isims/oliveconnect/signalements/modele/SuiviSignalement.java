@@ -2,7 +2,6 @@ package tn.isims.oliveconnect.signalements.modele;
 
 import jakarta.xml.bind.annotation.XmlAttribute;
 import jakarta.xml.bind.annotation.XmlType;
-import jakarta.xml.bind.annotation.XmlTransient;
 import java.time.LocalDateTime;
 import tn.isims.oliveconnect.commun.Identifiable;
 
@@ -15,7 +14,7 @@ public class SuiviSignalement implements Identifiable {
     @XmlAttribute
     private Long id;
     /** Alerte suivie. */
-    @XmlTransient   // dans le XML, le suivi est rangé DANS son signalement
+    @XmlAttribute(name = "signalementRef")
     private Long signalementId;
     /** Date et heure. */
     private LocalDateTime date;

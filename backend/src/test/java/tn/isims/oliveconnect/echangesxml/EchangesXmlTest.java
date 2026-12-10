@@ -87,7 +87,7 @@ class EchangesXmlTest {
     void bilan() {
         String texte = echanges.exporterBilan();
         assertThat(texte).contains("campagne=\"2026-2027\"")
-                .contains("<affectation id=\"1\" ressourceRef=\"1\">");      // rangée DANS sa tournée
+                .contains("<affectation id=\"1\" ressourceRef=\"1\" tourneeRef=\"1\">");   // rangée DANS sa tournée
 
         ResumeBilan r = echanges.lireBilan(texte);
         assertThat(r.campagne()).isEqualTo("2026-2027");
@@ -113,7 +113,7 @@ class EchangesXmlTest {
     void documentAlerte() {
         String texte = echanges.exporterAlerte(2L);
         assertThat(texte).contains("<signalement id=\"2\" vergerRef=\"13\" agriculteurRef=\"1\" responsableRef=\"3\">")
-                .contains("<suivi id=\"1\">")
+                .contains("<suivi id=\"1\" signalementRef=\"2\">")
                 .contains("<commentaire>Pris en charge, visite prévue.</commentaire>");
     }
 

@@ -2,7 +2,6 @@ package tn.isims.oliveconnect.ressources.modele;
 
 import jakarta.xml.bind.annotation.XmlAttribute;
 import jakarta.xml.bind.annotation.XmlType;
-import jakarta.xml.bind.annotation.XmlTransient;
 import java.time.LocalDate;
 import tn.isims.oliveconnect.commun.Identifiable;
 import tn.isims.oliveconnect.commun.RegleMetierException;
@@ -23,7 +22,7 @@ public class Affectation implements Identifiable {
     @XmlAttribute(name = "ressourceRef")
     private Long ressourceId;
     /** Tournée qui reçoit la ressource (association « reçoit »). */
-    @XmlTransient   // dans le XML, l'affectation est rangée DANS sa tournée
+    @XmlAttribute(name = "tourneeRef")
     private Long tourneeId;
     /** Début de l'affectation. */
     private LocalDate dateDebut;

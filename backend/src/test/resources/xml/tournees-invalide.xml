@@ -8,11 +8,11 @@
     <creneau>3</creneau>
     <poidsEstimeKg>13000</poidsEstimeKg>
     <statut>EN_COURS</statut>
-    <affectation id="1" ressourceRef="1">
+    <affectation id="1" ressourceRef="1" tourneeRef="1">
       <dateDebut>2026-12-08</dateDebut><dateFin>2026-12-08</dateFin><statut>EN_COURS</statut>
     </affectation>
     <!-- Erreur 3 : identifiant d'affectation 1 en double -->
-    <affectation id="1" ressourceRef="2">
+    <affectation id="1" ressourceRef="2" tourneeRef="1">
       <dateDebut>2026-12-08</dateDebut><dateFin>2026-12-08</dateFin><statut>EN_COURS</statut>
     </affectation>
   </tournee>

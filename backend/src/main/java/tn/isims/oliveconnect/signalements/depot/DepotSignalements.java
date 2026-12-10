@@ -7,18 +7,14 @@ import tn.isims.oliveconnect.signalements.modele.StatutSignalement;
 
 /**
  * Dépôt des alertes (UML : Signalement).
- * Les recherches sont écrites une fois ici (méthodes « default ») ;
- * la version BaseX (étape 8) pourra les réécrire en XQuery.
+ * Les recherches sont seulement déclarées ici (QUOI chercher) ;
+ * DepotSignalementsBaseX les écrit en XQuery (COMMENT chercher).
  */
 public interface DepotSignalements extends Depot<Signalement> {
 
     /** Alertes d'un statut. */
-    default List<Signalement> rechercherParStatut(StatutSignalement statut) {
-        return filtrer(s -> s.getStatut() == statut);
-    }
+    List<Signalement> rechercherParStatut(StatutSignalement statut);
 
     /** Alertes créées par un agriculteur. */
-    default List<Signalement> rechercherParAgriculteur(Long agriculteurId) {
-        return filtrer(s -> agriculteurId.equals(s.getAgriculteurId()));
-    }
+    List<Signalement> rechercherParAgriculteur(Long agriculteurId);
 }

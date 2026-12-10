@@ -1,6 +1,7 @@
 package tn.isims.oliveconnect.comptes.service;
 
 import static org.junit.jupiter.api.Assertions.*;
+import static tn.isims.oliveconnect.Montage.relire;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -78,7 +79,7 @@ class ComptesServicesTest {
         assertInstanceOf(Agriculteur.class, cree.compte());
         assertNotEquals("MonOlive2026", cree.compte().getMotDePasse());                // jamais stocké en clair
         assertTrue(m.chiffreur.matches("MonOlive2026", cree.compte().getMotDePasse())); // mais c'est bien celui choisi
-        assertNull(d.getMotDePasse());                                  // effacé de la demande
+        assertNull(relire(m.demandesInscription, d.getId()).getMotDePasse());   // effacé de la demande
         assertThrows(RegleMetierException.class, () -> m.gComptes.validerInscription(ADMIN, d.getId()));
     }
 

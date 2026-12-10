@@ -6,18 +6,14 @@ import tn.isims.oliveconnect.pressoirs.modele.ReceptionOlives;
 
 /**
  * Dépôt des réceptions d'olives.
- * Les recherches sont écrites une fois ici (méthodes « default ») ;
- * la version BaseX (étape 8) pourra les réécrire en XQuery.
+ * Les recherches sont seulement déclarées ici (QUOI chercher) ;
+ * DepotReceptionsBaseX les écrit en XQuery (COMMENT chercher).
  */
 public interface DepotReceptions extends Depot<ReceptionOlives> {
 
     /** Réceptions d'une tournée. */
-    default List<ReceptionOlives> rechercherParTournee(Long tourneeId) {
-        return filtrer(r -> tourneeId.equals(r.getTourneeId()));
-    }
+    List<ReceptionOlives> rechercherParTournee(Long tourneeId);
 
     /** Réceptions d'un pressoir. */
-    default List<ReceptionOlives> rechercherParPressoir(Long pressoirId) {
-        return filtrer(r -> pressoirId.equals(r.getPressoirId()));
-    }
+    List<ReceptionOlives> rechercherParPressoir(Long pressoirId);
 }
