@@ -6,7 +6,9 @@ import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 import org.springframework.stereotype.Service;
+import tn.isims.oliveconnect.collectes.depot.DepotDemandesModification;
 import tn.isims.oliveconnect.collectes.depot.DepotRecoltes;
+import tn.isims.oliveconnect.collectes.depot.DepotSuivisTournee;
 import tn.isims.oliveconnect.collectes.depot.DepotTournees;
 import tn.isims.oliveconnect.collectes.modele.Recolte;
 import tn.isims.oliveconnect.collectes.modele.Tournee;
@@ -63,6 +65,8 @@ public class GestionnaireEchangesXml {
     private final DepotPressoirs pressoirs;
     private final DepotTournees tournees;
     private final DepotAffectations affectations;
+    private final DepotSuivisTournee suivisTournee;
+    private final DepotDemandesModification demandesModification;
     private final DepotRecoltes recoltes;
     private final DepotReceptions receptions;
     private final DepotSuivisSignalement suivisSignalement;
@@ -73,7 +77,9 @@ public class GestionnaireEchangesXml {
 
     public GestionnaireEchangesXml(ServiceXml xml, DepotVergers vergers, DepotRessources ressources,
                                    DepotDisponibilites disponibilites, DepotPressoirs pressoirs,
-                                   DepotTournees tournees, DepotAffectations affectations, DepotRecoltes recoltes,
+                                   DepotTournees tournees, DepotAffectations affectations,
+                                   DepotSuivisTournee suivisTournee, DepotDemandesModification demandesModification,
+                                   DepotRecoltes recoltes,
                                    DepotReceptions receptions, DepotSuivisSignalement suivisSignalement,
                                    DepotUtilisateurs utilisateurs, GestionnaireSignalements gestionnaireSignalements,
                                    GestionnaireComptes comptes, Clock horloge) {
@@ -84,6 +90,8 @@ public class GestionnaireEchangesXml {
         this.pressoirs = pressoirs;
         this.tournees = tournees;
         this.affectations = affectations;
+        this.suivisTournee = suivisTournee;
+        this.demandesModification = demandesModification;
         this.recoltes = recoltes;
         this.receptions = receptions;
         this.suivisSignalement = suivisSignalement;
@@ -177,9 +185,14 @@ public class GestionnaireEchangesXml {
         List<Tournee> lesTournees = tournees.lister();
         for (Tournee t : lesTournees) {
             t.setAffectations(affectations.rechercherParTournee(t.getId()));   // composition : rangées dans la tournée
+            t.setSuivis(suivisTournee.consulterHistorique(t.getId()));         // historique, rangé dans la tournée
+        }
+        List<Recolte> lesRecoltes = recoltes.lister();
+        for (Recolte r : lesRecoltes) {
+            r.setDemandes(demandesModification.rechercherParRecolte(r.getId()));   // demandes, rangées dans la récolte
         }
         DocumentBilanCampagne doc = new DocumentBilanCampagne(campagne(LocalDate.now(horloge)), maintenant(),
-                vergers.lister(), ressources.lister(), pressoirs.lister(), lesTournees, recoltes.lister(),
+                vergers.lister(), ressources.lister(), pressoirs.lister(), lesTournees, lesRecoltes,
                 receptions.lister());
         return xml.serialiser(doc, "bilan-campagne.xsd");
     }

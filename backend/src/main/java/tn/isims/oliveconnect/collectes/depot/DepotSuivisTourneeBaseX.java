@@ -17,9 +17,9 @@ public class DepotSuivisTourneeBaseX extends DepotBaseX<SuiviTournee> implements
         super(base, "suivisTournee", SuiviTournee.class, "suiviTournee");
     }
 
-    /** XQuery : db:get('oliveconnect', 'suivisTournee')/*[oc:tourneeId = $valeur] */
+    /** XQuery : db:get('oliveconnect', 'suivisTournee')/*[@tourneeRef = $valeur] */
     @Override
     public List<SuiviTournee> consulterHistorique(Long tourneeId) {
-        return rechercher("oc:tourneeId = $valeur", tourneeId);
+        return rechercher("@tourneeRef = $valeur", tourneeId);
     }
 }

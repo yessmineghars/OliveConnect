@@ -30,7 +30,7 @@ import tn.isims.oliveconnect.comptes.service.GestionnaireComptes;
 import tn.isims.oliveconnect.pressoirs.service.BenneAReceptionner;
 import tn.isims.oliveconnect.pressoirs.service.GestionnairePressoirs;
 import tn.isims.oliveconnect.echangesxml.meteo.PrevisionMeteo;
-import tn.isims.oliveconnect.echangesxml.meteo.SimulateurMeteo;
+import tn.isims.oliveconnect.echangesxml.service.GestionnaireInteroperabilite;
 import tn.isims.oliveconnect.pressoirs.service.GestionnaireReceptions;
 import tn.isims.oliveconnect.ressources.service.EtatRessource;
 import tn.isims.oliveconnect.ressources.service.GestionnaireAffectations;
@@ -52,13 +52,13 @@ public class ControleurTournees {
     private final GestionnaireReceptions receptions;
     private final GestionnairePressoirs pressoirs;
     private final GestionnaireComptes comptes;
-    private final SimulateurMeteo meteo;
+    private final GestionnaireInteroperabilite meteo;
     private final UtilisateurCourant courant;
 
     public ControleurTournees(GestionnaireDemandes demandes, GestionnaireRecoltes recoltes, GestionnaireSuivi suivi,
                               GestionnaireAffectations affectations, GestionnaireReceptions receptions,
                               GestionnairePressoirs pressoirs, GestionnaireComptes comptes,
-                              SimulateurMeteo meteo, UtilisateurCourant courant) {
+                              GestionnaireInteroperabilite meteo, UtilisateurCourant courant) {
         this.pressoirs = pressoirs;
         this.comptes = comptes;
         this.demandes = demandes;
@@ -138,7 +138,7 @@ public class ControleurTournees {
         return demandes.annulerTournee(id);
     }
 
-    /** Prévision météo simulée d'un jour. */
+    /** Prévision d'un jour, lue dans le dernier bulletin XML reçu de la station météo (vide au-delà de 15 jours). */
     @GetMapping("/meteo")
     public PrevisionMeteo meteo(@RequestParam LocalDate date) {
         courant.get();

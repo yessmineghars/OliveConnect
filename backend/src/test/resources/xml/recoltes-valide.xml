@@ -12,7 +12,7 @@
     <statut>EN_ATTENTE</statut>
     <dateDeclaration>2026-12-07T00:00:00</dateDeclaration>
     <!-- Une demande de modification rangée dans sa récolte -->
-    <demandeModification id="1">
+    <demandeModification id="1" recolteRef="1" agriculteurRef="1">
       <type>MODIFICATION</type>
       <motif>Les olives mûrissent plus vite que prévu.</motif>
       <nouvelleDate>2026-12-11</nouvelleDate>

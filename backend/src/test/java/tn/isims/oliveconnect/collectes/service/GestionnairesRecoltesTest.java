@@ -189,4 +189,26 @@ class GestionnairesRecoltesTest {
         assertEquals(StatutDemande.REFUSEE, relire(m.demandesModification, dm.getId()).getStatut());
         assertEquals(StatutRecolte.EN_COURS, relire(m.recoltes, r.getId()).getStatut());
     }
+
+    // ------------------------------------------------------------ étape 10 : scénarios des fiches 2.4.x encore sans test
+
+    @Test
+    @DisplayName("2.4.3 E1 : superficie négative ou localisation absente → refusé avec un message explicite")
+    void vergerInvalide() {
+        assertThrows(RegleMetierException.class, () -> gVergers.ajouter(AGRI,
+                new DonneesVerger("Verger test", "Agareb", -2, 10, "Chemlali", 34.7, 10.5)));
+        RegleMetierException e = assertThrows(RegleMetierException.class, () -> gVergers.ajouter(AGRI,
+                new DonneesVerger("Verger test", " ", 2, 10, "Chemlali", 34.7, 10.5)));
+        assertEquals("La localisation du verger est obligatoire.", e.getMessage());
+    }
+
+    @Test
+    @DisplayName("2.4.8 E2 : récolte annulée entre-temps → le responsable ne peut plus l'accepter")
+    void annuleeEntreTemps() {
+        Recolte r = declarerNormale(AUJOURDHUI.plusDays(3));
+        DemandeModification dm = gRecoltes.demanderAnnulation(r.getId(), AGRI, "Olives vendues");
+        gDemandes.accepterDemandeModification(dm.getId());
+        assertThrows(RegleMetierException.class, () -> gDemandes.accepter(r.getId()));
+        assertEquals(StatutRecolte.ANNULEE, relire(m.recoltes, r.getId()).getStatut());
+    }
 }

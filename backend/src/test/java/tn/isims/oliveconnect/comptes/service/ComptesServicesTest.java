@@ -3,6 +3,7 @@ package tn.isims.oliveconnect.comptes.service;
 import static org.junit.jupiter.api.Assertions.*;
 import static tn.isims.oliveconnect.Montage.relire;
 
+import tn.isims.oliveconnect.commun.StatutDemande;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -125,5 +126,35 @@ class ComptesServicesTest {
         m.gParametres.ajouterVariete(ADMIN, "Zarrazi");
         assertTrue(m.gParametres.lire().getVarietes().contains("Zarrazi"));
         assertEquals(4, m.gComptes.journal().size());
+    }
+
+    // ------------------------------------------------------------ étape 10 : scénarios des fiches 2.4.x encore sans test
+
+    private static DonneesInscription inscription(String email, String motDePasse) {
+        return new DonneesInscription("Trabelsi", "Mounir", "12345678", "98111222", email, "Route de Tunis, Sfax",
+                2, "Agareb", motDePasse);
+    }
+
+    @Test
+    @DisplayName("2.4.1 E1 : e-mail mal formé ou mot de passe trop faible → refusé avec un message explicite")
+    void inscriptionInvalide() {
+        assertEquals("Adresse e-mail invalide.", assertThrows(RegleMetierException.class,
+                () -> m.gComptes.deposerInscription(inscription("mounir@", "MonOlive2026"))).getMessage());
+        assertTrue(assertThrows(RegleMetierException.class,
+                () -> m.gComptes.deposerInscription(inscription("mounir@exemple.tn", "olive"))).getMessage()
+                .startsWith("Mot de passe trop faible"));
+        assertTrue(m.demandesInscription.lister().isEmpty());        // rien n'est enregistré
+    }
+
+    @Test
+    @DisplayName("2.4.16 A3 : refus d'une inscription → motif obligatoire, demande « Refusée », journal")
+    void refusInscription() {
+        DemandeInscription d = m.gComptes.deposerInscription(inscription("mounir@exemple.tn", "MonOlive2026"));
+        assertThrows(RegleMetierException.class, () -> m.gComptes.refuserInscription(ADMIN, d.getId(), " "));
+        m.gComptes.refuserInscription(ADMIN, d.getId(), "Vergers hors de la zone de la coopérative");
+        DemandeInscription relue = relire(m.demandesInscription, d.getId());
+        assertEquals(StatutDemande.REFUSEE, relue.getStatut());
+        assertEquals("Vergers hors de la zone de la coopérative", relue.getMotifRefus());
+        assertTrue(m.gComptes.journal().stream().anyMatch(j -> j.getOperation().equals("Refus d'une inscription")));
     }
 }

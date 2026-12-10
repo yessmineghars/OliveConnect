@@ -23,6 +23,10 @@ import tn.isims.oliveconnect.commun.Depot;
 import tn.isims.oliveconnect.commun.Identifiable;
 import tn.isims.oliveconnect.comptes.service.GestionnaireComptes;
 import tn.isims.oliveconnect.echangesxml.meteo.SimulateurMeteo;
+import tn.isims.oliveconnect.echangesxml.pressoir.SimulateurPressoir;
+import tn.isims.oliveconnect.echangesxml.service.GestionnaireInteroperabilite;
+import tn.isims.oliveconnect.echangesxml.service.ServiceXml;
+import tn.isims.oliveconnect.performances.service.GestionnaireIndicateurs;
 import tn.isims.oliveconnect.notifications.depot.DepotNotificationsBaseX;
 import tn.isims.oliveconnect.notifications.service.GestionnaireNotifications;
 import tn.isims.oliveconnect.performances.depot.DepotParametresBaseX;
@@ -94,6 +98,12 @@ public class Montage {
     public final GestionnaireMateriels gMateriels;
     public final GestionnaireReceptions gReceptions;
     public final GestionnaireSignalements gSignalements;
+    // Étape 9 : interopérabilité simulée
+    public final ServiceXml xml = new ServiceXml();
+    public final SimulateurMeteo station;
+    public final SimulateurPressoir systemePressoir;
+    public final GestionnaireIndicateurs gIndicateurs;
+    public final GestionnaireInteroperabilite gInteroperabilite;
 
     public Montage() {
         Parametres p = new Parametres(NiveauMat.EN_MATURATION, 5, List.of("Chemlali", "Chetoui"));
@@ -109,9 +119,15 @@ public class Montage {
         gOuvriers = new GestionnaireOuvriers(ressources, gAffectations, horloge);
         gMateriels = new GestionnaireMateriels(ressources, gAffectations, horloge);
         gPressoirs = new GestionnairePressoirs(pressoirs, tournees, utilisateurs, gComptes);
+        station = new SimulateurMeteo(vergers, xml, horloge);
+        systemePressoir = new SimulateurPressoir(xml, horloge);
+        gIndicateurs = new GestionnaireIndicateurs(recoltes, tournees, vergers, receptions, ressources);
+        gInteroperabilite = new GestionnaireInteroperabilite(station, systemePressoir, xml, base, vergers, gPressoirs,
+                gIndicateurs, gComptes, horloge);
+        gInteroperabilite.recevoirMeteo(station.emettre(), null);   // premier bulletin : les prévisions du 09/12 au 23/12
         gDemandes = new GestionnaireDemandes(recoltes, tournees, demandesModification, gRecoltes, gVergers,
                 notifications, suivisTournee, utilisateurs, parametres, gAffectations, gPressoirs,
-                new SimulateurMeteo(), horloge);
+                gInteroperabilite, horloge);
         gSuivi = new GestionnaireSuivi(tournees, suivisTournee, recoltes, vergers, utilisateurs, gAffectations,
                 notifications, horloge);
         gReceptions = new GestionnaireReceptions(receptions, tournees, utilisateurs, gPressoirs, gAffectations, gSuivi,

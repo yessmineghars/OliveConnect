@@ -18,6 +18,7 @@
     enum TypeRecolte, StatutRecolte → types simples énumérés (oliveconnect-types.xsd)
     ⚠ DemandeModification (étape 2) → éléments <demandeModification> imbriqués dans leur récolte :
                                       une demande n'existe pas sans sa récolte (comme une composition)
+                                      + attributs recolteRef et agriculteurRef (étape 10, comme en Java)
 
   Limite de XSD 1.0 : une règle qui relie deux champs (ex. « URGENTE ⇒ motifUrgence obligatoire »)
   ne peut pas s'écrire ici. Elle reste contrôlée par le code Java (GestionnaireRecoltes).
@@ -45,7 +46,10 @@
       <xs:element name="dateDecision" type="xs:dateTime" minOccurs="0"/>
     </xs:sequence>
     <xs:attribute name="id" type="Identifiant" use="required"/>
-    <!-- Pas de recolteRef : la demande est rangée DANS sa récolte, l'imbrication suffit -->
+    <!-- DemandeModification * — 1 Recolte et * — 1 Agriculteur (comme recolteId et agriculteurId en Java) :
+         étape 10, la demande garde ces références même imbriquée, car dans BaseX elle est rangée seule -->
+    <xs:attribute name="recolteRef" type="Identifiant" use="required"/>
+    <xs:attribute name="agriculteurRef" type="Identifiant" use="required"/>
   </xs:complexType>
 
   <!-- Classe Recolte -->

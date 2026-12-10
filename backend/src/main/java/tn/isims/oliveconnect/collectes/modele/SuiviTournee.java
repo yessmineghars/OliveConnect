@@ -1,5 +1,7 @@
 package tn.isims.oliveconnect.collectes.modele;
 
+import jakarta.xml.bind.annotation.XmlAttribute;
+import jakarta.xml.bind.annotation.XmlType;
 import java.time.LocalDateTime;
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import tn.isims.oliveconnect.commun.Identifiable;
@@ -9,11 +11,15 @@ import tn.isims.oliveconnect.commun.Identifiable;
  * une ligne par changement de statut ou par étape.
  * ⚠ Ajout : etape (« Verger terminé », « Départ vers le pressoir »).
  */
+// XML : SuiviTourneeType de tournees.xsd (étape 10 : annotations alignées sur le schéma)
+@XmlType(propOrder = {"dateMiseAJour", "ancienStatut", "nouveauStatut", "etape"})
 public class SuiviTournee implements Identifiable {
 
     /** Identifiant unique. */
+    @XmlAttribute(name = "id")
     private Long idSuivi;
     /** Tournée suivie. */
+    @XmlAttribute(name = "tourneeRef")
     private Long tourneeId;
     /** Date et heure de l'événement. */
     private LocalDateTime dateMiseAJour;

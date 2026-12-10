@@ -1,5 +1,7 @@
 package tn.isims.oliveconnect.collectes.modele;
 
+import jakarta.xml.bind.annotation.XmlAttribute;
+import jakarta.xml.bind.annotation.XmlType;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import tn.isims.oliveconnect.commun.Identifiable;
@@ -11,13 +13,18 @@ import tn.isims.oliveconnect.commun.TransitionInterditeException;
  * ⚠ Classe ajoutée : demande de modification ou d'annulation d'une récolte
  * par l'agriculteur (fiche 2.4.6, « extend » Demande de modification / de suppression).
  */
+// XML : DemandeModificationType de recoltes.xsd (étape 10 : annotations alignées sur le schéma)
+@XmlType(propOrder = {"type", "motif", "nouvelleDate", "nouvelleQuantite", "statut", "dateDemande", "motifRefus", "dateDecision"})
 public class DemandeModification implements Identifiable {
 
     /** Identifiant unique. */
+    @XmlAttribute
     private Long id;
     /** Récolte concernée. */
+    @XmlAttribute(name = "recolteRef")
     private Long recolteId;
     /** Agriculteur demandeur. */
+    @XmlAttribute(name = "agriculteurRef")
     private Long agriculteurId;
     /** MODIFICATION ou ANNULATION. */
     private TypeDemandeModification type;

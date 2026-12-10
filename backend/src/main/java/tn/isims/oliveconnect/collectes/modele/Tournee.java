@@ -20,7 +20,7 @@ import tn.isims.oliveconnect.ressources.modele.Affectation;
  * ⚠ Ajout : etapeCourante.
  */
 // XML (étape 7) : type TourneeType de tournees.xsd
-@XmlType(propOrder = {"date", "creneau", "poidsEstimeKg", "statut", "etapeCourante", "affectations"})
+@XmlType(propOrder = {"date", "creneau", "poidsEstimeKg", "statut", "etapeCourante", "affectations", "suivis"})
 public class Tournee implements Identifiable {
 
     /** Identifiant unique. */
@@ -54,6 +54,13 @@ public class Tournee implements Identifiable {
     @XmlElement(name = "affectation")
     @JsonIgnore
     private List<Affectation> affectations = new ArrayList<>();
+    /**
+     * Composition UML « une Tournée garde son historique » (SuiviTournee), utilisée pour le XML (étape 10),
+     * remplie par le gestionnaire des échanges XML comme les affectations.
+     */
+    @XmlElement(name = "suivi")
+    @JsonIgnore
+    private List<SuiviTournee> suivis = new ArrayList<>();
 
     /** Constructeur vide (relecture JSON / XML / BaseX). */
     public Tournee() {
@@ -160,4 +167,6 @@ public class Tournee implements Identifiable {
 
     public List<Affectation> getAffectations() { return affectations; }
     public void setAffectations(List<Affectation> affectations) { this.affectations = affectations; }
+    public List<SuiviTournee> getSuivis() { return suivis; }
+    public void setSuivis(List<SuiviTournee> suivis) { this.suivis = suivis; }
 }

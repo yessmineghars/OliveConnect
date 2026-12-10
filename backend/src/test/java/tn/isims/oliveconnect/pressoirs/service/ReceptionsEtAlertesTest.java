@@ -167,4 +167,26 @@ class ReceptionsEtAlertesTest {
         assertThrows(RegleMetierException.class, () -> m.gSignalements.decider(s.getId(), 99L,
                 new DonneesDecision(DecisionAlerte.REJET, "Doublon", null, false)));
     }
+
+    // ------------------------------------------------------------ étape 10 : scénarios des fiches 2.4.x encore sans test
+
+    @Test
+    @DisplayName("2.4.15 A1 : benne qui ne fait pas partie de la tournée → réception refusée")
+    void benneHorsTournee() {
+        Tournee t = tourneeEnRoute();
+        Benne autre = (Benne) m.ressources.enregistrer(new Benne("Benne B9", 209, 5000));
+        RegleMetierException e = assertThrows(RegleMetierException.class,
+                () -> m.gReceptions.receptionner(RESP_NORD, reception(t, autre, 1000, true, null)));
+        assertEquals("Cette benne ne fait pas partie de la tournée.", e.getMessage());
+    }
+
+    @Test
+    @DisplayName("2.4.12 A3 : décision sans notification → l'agriculteur n'est pas prévenu")
+    void decisionSansNotification() {
+        Signalement s = m.gSignalements.signaler(AGRI, alerte(34.742, 10.528, false));
+        long avant = m.notifications.nombreNonLues(AGRI);
+        m.gSignalements.decider(s.getId(), COLLECTE, new DonneesDecision(DecisionAlerte.INTERVENTION, "Traitement fait", null, false));
+        assertEquals(StatutSignalement.TRAITEE, m.gSignalements.consulter(s.getId()).getStatut());
+        assertEquals(avant, m.notifications.nombreNonLues(AGRI));
+    }
 }

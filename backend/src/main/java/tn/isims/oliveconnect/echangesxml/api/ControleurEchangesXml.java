@@ -2,6 +2,7 @@ package tn.isims.oliveconnect.echangesxml.api;
 
 import java.time.Clock;
 import java.time.LocalDate;
+import java.util.List;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -13,6 +14,9 @@ import org.springframework.web.bind.annotation.RestController;
 import tn.isims.oliveconnect.comptes.modele.Administrateur;
 import tn.isims.oliveconnect.commun.api.UtilisateurCourant;
 import tn.isims.oliveconnect.echangesxml.service.GestionnaireEchangesXml;
+import tn.isims.oliveconnect.echangesxml.service.GestionnaireInteroperabilite;
+import tn.isims.oliveconnect.echangesxml.service.GestionnaireInteroperabilite.CompteRenduEchange;
+import tn.isims.oliveconnect.echangesxml.service.GestionnaireInteroperabilite.EtatEchange;
 import tn.isims.oliveconnect.echangesxml.service.GestionnaireEchangesXml.CompteRendu;
 import tn.isims.oliveconnect.echangesxml.service.GestionnaireEchangesXml.ResumeBilan;
 
@@ -29,11 +33,14 @@ import tn.isims.oliveconnect.echangesxml.service.GestionnaireEchangesXml.ResumeB
 public class ControleurEchangesXml {
 
     private final GestionnaireEchangesXml echanges;
+    private final GestionnaireInteroperabilite interoperabilite;
     private final UtilisateurCourant courant;
     private final Clock horloge;
 
-    public ControleurEchangesXml(GestionnaireEchangesXml echanges, UtilisateurCourant courant, Clock horloge) {
+    public ControleurEchangesXml(GestionnaireEchangesXml echanges, GestionnaireInteroperabilite interoperabilite,
+                                 UtilisateurCourant courant, Clock horloge) {
         this.echanges = echanges;
+        this.interoperabilite = interoperabilite;
         this.courant = courant;
         this.horloge = horloge;
     }
@@ -76,6 +83,50 @@ public class ControleurEchangesXml {
     @PostMapping("/bilan/lecture")
     public ResumeBilan lireBilan(@RequestBody String document) {
         return echangesAdmin().lireBilan(document);
+    }
+
+    // ------------------------------------------------------------ étape 9 : échanges automatiques
+
+    /** Tableau des échanges automatiques : dernier document de chaque source. */
+    @GetMapping("/automatique")
+    public List<EtatEchange> etatEchanges() {
+        courant.exiger(Administrateur.class);
+        return interoperabilite.etat();
+    }
+
+    /** Bouton « Lancer les échanges maintenant » (sans attendre les 10 minutes). */
+    @PostMapping("/automatique")
+    public List<EtatEchange> lancerEchanges() {
+        courant.exiger(Administrateur.class);
+        return interoperabilite.executerCycle();
+    }
+
+    /** Le dernier bulletin de la station météo, tel qu'il est rangé dans BaseX. */
+    @GetMapping("/meteo")
+    public ResponseEntity<String> bulletinMeteo() {
+        courant.exiger(Administrateur.class);
+        return telecharger("meteo", interoperabilite.dernierBulletinMeteo());
+    }
+
+    /** Import manuel d'un bulletin météo (même traitement que la réception automatique). */
+    @PostMapping("/meteo")
+    public CompteRenduEchange importerMeteo(@RequestBody String document) {
+        courant.exiger(Administrateur.class);
+        return interoperabilite.recevoirMeteo(document, courant.id());
+    }
+
+    /** Import manuel d'un document de capacité d'un pressoir. */
+    @PostMapping("/capacite")
+    public CompteRenduEchange importerCapacite(@RequestBody String document) {
+        courant.exiger(Administrateur.class);
+        return interoperabilite.recevoirCapacite(document, courant.id());
+    }
+
+    /** Rapport XML des rendements par verger. */
+    @GetMapping("/rendements")
+    public ResponseEntity<String> rapportRendements() {
+        courant.exiger(Administrateur.class);
+        return telecharger("rapport-rendements", interoperabilite.rapportRendements());
     }
 
     /** Vérifie le profil, puis donne accès au gestionnaire. */

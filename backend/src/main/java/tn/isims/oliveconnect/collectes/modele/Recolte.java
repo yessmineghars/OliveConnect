@@ -1,9 +1,13 @@
 package tn.isims.oliveconnect.collectes.modele;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.xml.bind.annotation.XmlAttribute;
+import jakarta.xml.bind.annotation.XmlElement;
 import jakarta.xml.bind.annotation.XmlType;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.List;
 import tn.isims.oliveconnect.commun.Identifiable;
 import tn.isims.oliveconnect.commun.RegleMetierException;
 import tn.isims.oliveconnect.commun.TransitionInterditeException;
@@ -15,7 +19,7 @@ import tn.isims.oliveconnect.commun.TransitionInterditeException;
  * ⚠ Ajouts : dateDeclaration, motifRefus, dateDecision, nbBennes, motifNonRecolte, dateMiseAJour.
  */
 // XML : RecolteType de recoltes.xsd
-@XmlType(propOrder = {"type", "variete", "quantiteEstimee", "quantiteRecoltee", "dateSouhaitee", "motifUrgence", "prioritaire", "avancement", "statut", "dateDeclaration", "motifRefus", "dateDecision", "nbBennes", "motifNonRecolte", "dateMiseAJour"})
+@XmlType(propOrder = {"type", "variete", "quantiteEstimee", "quantiteRecoltee", "dateSouhaitee", "motifUrgence", "prioritaire", "avancement", "statut", "dateDeclaration", "motifRefus", "dateDecision", "nbBennes", "motifNonRecolte", "dateMiseAJour", "demandes"})
 public class Recolte implements Identifiable {
 
     /** Identifiant unique. */
@@ -60,6 +64,13 @@ public class Recolte implements Identifiable {
     private String motifNonRecolte;
     /** ⚠ Horodatage du dernier avancement. */
     private LocalDateTime dateMiseAJour;
+    /**
+     * ⚠ Composition « une Récolte garde ses demandes de modification » (recoltes.xsd), utilisée pour le XML
+     * (étape 10) : remplie par le gestionnaire des échanges XML juste avant d'écrire le bilan.
+     */
+    @XmlElement(name = "demandeModification")
+    @JsonIgnore
+    private List<DemandeModification> demandes = new ArrayList<>();
 
     /** Constructeur vide (relecture JSON / XML / BaseX). */
     public Recolte() {
@@ -259,4 +270,7 @@ public class Recolte implements Identifiable {
 
     public LocalDateTime getDateMiseAJour() { return dateMiseAJour; }
     public void setDateMiseAJour(LocalDateTime dateMiseAJour) { this.dateMiseAJour = dateMiseAJour; }
+
+    public List<DemandeModification> getDemandes() { return demandes; }
+    public void setDemandes(List<DemandeModification> demandes) { this.demandes = demandes; }
 }

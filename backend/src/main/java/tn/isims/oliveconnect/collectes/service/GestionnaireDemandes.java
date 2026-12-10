@@ -25,7 +25,7 @@ import tn.isims.oliveconnect.commun.StatutDemande;
 import tn.isims.oliveconnect.comptes.depot.DepotUtilisateurs;
 import tn.isims.oliveconnect.comptes.modele.ChefEquipe;
 import tn.isims.oliveconnect.echangesxml.meteo.PrevisionMeteo;
-import tn.isims.oliveconnect.echangesxml.meteo.SimulateurMeteo;
+import tn.isims.oliveconnect.echangesxml.service.GestionnaireInteroperabilite;
 import tn.isims.oliveconnect.notifications.service.GestionnaireNotifications;
 import tn.isims.oliveconnect.performances.depot.DepotParametres;
 import tn.isims.oliveconnect.performances.modele.Parametres;
@@ -59,7 +59,8 @@ public class GestionnaireDemandes {
     private final DepotParametres parametres;
     private final GestionnaireAffectations affectations;
     private final GestionnairePressoirs pressoirs;
-    private final SimulateurMeteo meteo;
+    /** Étape 9 : prévisions reçues de la station météo (document XML rangé dans la base). */
+    private final GestionnaireInteroperabilite meteo;
     private final Clock horloge;
 
     public GestionnaireDemandes(DepotRecoltes recoltes, DepotTournees tournees,
@@ -68,7 +69,7 @@ public class GestionnaireDemandes {
                                 GestionnaireNotifications notifications, DepotSuivisTournee suivisTournee,
                                 DepotUtilisateurs utilisateurs, DepotParametres parametres,
                                 GestionnaireAffectations affectations, GestionnairePressoirs pressoirs,
-                                SimulateurMeteo meteo, Clock horloge) {
+                                GestionnaireInteroperabilite meteo, Clock horloge) {
         this.recoltes = recoltes;
         this.tournees = tournees;
         this.demandesModification = demandesModification;
@@ -264,7 +265,8 @@ public class GestionnaireDemandes {
     public LocalDate prochaineDateFavorable(LocalDate apres, int pluieMaxMm) {
         for (int i = 1; i <= 14; i++) {
             LocalDate jour = apres.plusDays(i);
-            if (meteo.prevoir(jour).pluieMm() <= pluieMaxMm) {
+            PrevisionMeteo prevision = meteo.prevoir(jour);
+            if (prevision != null && prevision.pluieMm() <= pluieMaxMm) {   // null : pas encore de prévision
                 return jour;
             }
         }

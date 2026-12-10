@@ -24,9 +24,9 @@ public class DepotDemandesModificationBaseX extends DepotBaseX<DemandeModificati
         return rechercher("oc:statut = $valeur", statut.name());
     }
 
-    /** XQuery : db:get('oliveconnect', 'demandesModification')/*[oc:recolteId = $valeur] */
+    /** XQuery : db:get('oliveconnect', 'demandesModification')/*[@recolteRef = $valeur] */
     @Override
     public List<DemandeModification> rechercherParRecolte(Long recolteId) {
-        return rechercher("oc:recolteId = $valeur", recolteId);
+        return rechercher("@recolteRef = $valeur", recolteId);
     }
 }

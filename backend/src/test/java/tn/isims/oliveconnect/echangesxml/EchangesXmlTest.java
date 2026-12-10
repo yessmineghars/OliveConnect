@@ -41,7 +41,8 @@ class EchangesXmlTest {
                 m.tournees, m.suivisTournee, m.ressources, m.affectations, m.disponibilites, m.receptions,
                 m.signalements, m.suivisSignalement, m.parametres, m.depotNotifications, m.chiffreur).run(null);
         echanges = new GestionnaireEchangesXml(xml, m.vergers, m.ressources, m.disponibilites, m.pressoirs,
-                m.tournees, m.affectations, m.recoltes, m.receptions, m.suivisSignalement, m.utilisateurs,
+                m.tournees, m.affectations, m.suivisTournee, m.demandesModification, m.recoltes, m.receptions,
+                m.suivisSignalement, m.utilisateurs,
                 m.gSignalements, m.gComptes, m.horloge);
     }
 

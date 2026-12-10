@@ -48,7 +48,7 @@ public class Verger implements Identifiable {
     /** Nouveau verger : immature et non récolté au départ. */
     public Verger(String nom, String localisation, double surface, int nombreArbres, String variete,
                   double latitude, double longitude, Long agriculteurId) {
-        verifier(nom, surface, nombreArbres);
+        verifier(nom, localisation, surface, nombreArbres);
         this.nom = nom;
         this.localisation = localisation;
         this.surface = surface;
@@ -64,9 +64,12 @@ public class Verger implements Identifiable {
     // ---------- Comportement métier ----------
 
     /** Règles communes à la création et à la modification. */
-    private static void verifier(String nom, double surface, int nombreArbres) {
+    private static void verifier(String nom, String localisation, double surface, int nombreArbres) {
         if (nom == null || nom.isBlank()) {
             throw new RegleMetierException("Le nom du verger est obligatoire.");
+        }
+        if (localisation == null || localisation.isBlank()) {          // fiche 2.4.3, E1 (ajouté à l'étape 10)
+            throw new RegleMetierException("La localisation du verger est obligatoire.");
         }
         if (surface <= 0) {
             throw new RegleMetierException("La superficie doit être un nombre positif.");
@@ -79,7 +82,7 @@ public class Verger implements Identifiable {
     /** Modification des informations par l'agriculteur (fiche 2.4.3). */
     public void modifierInformations(String nom, String localisation, double surface, int nombreArbres,
                                      String variete, double latitude, double longitude, LocalDateTime horodatage) {
-        verifier(nom, surface, nombreArbres);
+        verifier(nom, localisation, surface, nombreArbres);
         this.nom = nom;
         this.localisation = localisation;
         this.surface = surface;

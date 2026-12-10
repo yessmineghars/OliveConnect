@@ -59,7 +59,9 @@ public class BaseOliveConnect {
                 new Check(NOM).execute(contexte);                // ouvre la base, ou la crée si elle n'existe pas
             }
         } catch (BaseXException e) {
-            throw new IllegalStateException("Impossible d'ouvrir la base BaseX : " + e.getMessage(), e);
+            throw new IllegalStateException("Impossible d'ouvrir la base BaseX (" + e.getMessage() + "). "
+                    + "Si la base est abîmée : arrêtez le serveur, supprimez le dossier " + chemin
+                    + ", puis relancez (les données de démonstration seront rechargées).", e);
         }
         JOURNAL.info("Base BaseX « {} » ouverte {}", NOM, enMemoire ? "en mémoire (tests)" : "dans " + chemin);
     }

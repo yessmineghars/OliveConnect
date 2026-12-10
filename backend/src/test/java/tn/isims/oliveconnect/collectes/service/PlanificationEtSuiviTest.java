@@ -261,4 +261,31 @@ class PlanificationEtSuiviTest {
         assertEquals(1, m.notifications.nombreNonLues(PRESSOIR_RESP));
         assertEquals("Départ vers le pressoir", lue(t).getEtapeCourante());
     }
+
+    // ------------------------------------------------------------ étape 10 : scénarios des fiches 2.4.x encore sans test
+
+    @Test
+    @DisplayName("2.4.10 A3 : sans notification, les agriculteurs ne sont pas prévenus (le chef d'équipe l'est toujours)")
+    void sansNotification() {
+        m.gDemandes.planifier(COLLECTE, new DonneesTournee(JOUR_SEC, 1, CHEF, centre.getId(),
+                List.of(recolteA.getId(), recolteB.getId()), toutesLesRessources(), false, false));
+        assertEquals(0, m.notifications.nombreNonLues(AGRI));
+        assertEquals(1, m.notifications.nombreNonLues(CHEF));
+    }
+
+    @Test
+    @DisplayName("2.4.10 E3 : aucune récolte acceptée choisie → planification refusée")
+    void aucuneRecolte() {
+        assertThrows(RegleMetierException.class, () -> m.gDemandes.planifier(COLLECTE, new DonneesTournee(JOUR_SEC, 1,
+                CHEF, centre.getId(), List.of(), toutesLesRessources(), true, false)));
+    }
+
+    @Test
+    @DisplayName("2.4.10 E1 / 2.4.11 : aucune prévision reçue pour ce jour → pas d'avertissement météo")
+    void sansPrevision() {
+        VerificationPlanification v = m.gDemandes.verifierPlanification(List.of(recolteA.getId()),
+                LocalDate.of(2027, 1, 20), centre.getId(), toutesLesRessources(), null);
+        assertNull(v.meteo());
+        assertTrue(v.meteoFavorable());
+    }
 }

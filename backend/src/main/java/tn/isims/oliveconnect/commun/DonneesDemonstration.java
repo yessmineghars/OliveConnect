@@ -7,6 +7,7 @@ import java.util.List;
 import org.springframework.boot.ApplicationArguments;
 import org.springframework.boot.ApplicationRunner;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.core.annotation.Order;
 import org.springframework.stereotype.Component;
 import tn.isims.oliveconnect.collectes.depot.DepotRecoltes;
 import tn.isims.oliveconnect.collectes.depot.DepotSuivisTournee;
@@ -64,6 +65,7 @@ import tn.isims.oliveconnect.vergers.modele.Verger;
  * c'est pourquoi on peut leur donner directement un statut intermédiaire (ex. EN_COURS).
  */
 @Component
+@Order(1)   // avant le premier échange XML automatique (GestionnaireInteroperabilite, ordre 2)
 public class DonneesDemonstration implements ApplicationRunner {
 
     /** Mot de passe commun aux comptes de démonstration (chiffré avec BCrypt à l'étape 4d). */

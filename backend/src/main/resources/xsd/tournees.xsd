@@ -8,6 +8,7 @@
     Tournee 1 ◆— 1..* Affectation      → éléments <affectation> IMBRIQUÉS, minOccurs="1" maxOccurs="unbounded"
                                          (une tournée sans aucune ressource affectée est refusée)
     Tournee 1 ◆— 0..* SuiviTournee     → éléments <suivi> imbriqués (historique des statuts et étapes)
+                                         + attribut tourneeRef (étape 10, comme en Java)
     Affectation * — 1 Ressource        → attribut ressourceRef
     Affectation * — 1 Tournee          → attribut tourneeRef (en plus de l'imbrication, étape 8)
     ChefEquipe 1 — 0..* Tournee        → attribut chefEquipeRef
@@ -49,6 +50,8 @@
     </xs:sequence>
     <!-- idSuivi dans le diagramme -->
     <xs:attribute name="id" type="Identifiant" use="required"/>
+    <!-- SuiviTournee * — 1 Tournee (tourneeId en Java) : étape 10, même règle que l'affectation -->
+    <xs:attribute name="tourneeRef" type="Identifiant" use="required"/>
   </xs:complexType>
 
   <!-- Classe Tournee -->
